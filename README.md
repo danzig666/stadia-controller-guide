@@ -1,34 +1,96 @@
-# Stadia Controller • Xbox firmware on Windows
+# Stadia Controller → Xbox controller · complete Windows guide
 
-Turn an **already FR-unlocked Google Stadia Controller** into a wired XInput gamepad with the v4.3 community mod. This walkthrough covers Windows 10/11 x64, from downloading the files to checking your first button press.
+Turn a **factory (locked) Google Stadia Controller** into a **wired XInput + Bluetooth "Xbox Wireless Controller"** running the community **v4.3 firmware**. Windows 10/11 x64 only. Everything you need is in this repository and on the [releases page](https://github.com/danzig666/stadia-controller-guide/releases/latest).
 
-**Just trying to reconnect a regular Stadia controller?** Start with the [original reset, pairing and recovery guide](RESET-AND-PAIRING.md). You can do that without flashing anything.
+| Phase | Steps | Reversible? |
+| --- | --- | --- |
+| Prepare | [1. Get the files](#1-get-the-files) · [2. Enter SDP mode](#2-enter-sdp-mode) | — |
+| Unlock | [3. Burn the FIELD_RETURN eFuse](#3-unlock-the-efuse-only-if-locked) | **No — one-time eFuse** |
+| Flash | [4. Check WinUSB and FR status](#4-check-the-first-driver-and-fr-status) · [5. Load the flashloader](#5-load-the-temporary-flashloader) · [6. Write v4.3](#6-write-v43) | Re-flashable |
+| Use | [7. Test the controller](#7-test-the-controller) · [Custom deadzones](#optional--custom-deadzones) | — |
 
-[Before you start](#before-you-start) · [Prepare](#1-prepare-the-files) · [Connect](#2-enter-usb-service-mode) · [Drivers](#3-check-the-first-driver-and-fr-status) · [Write](#5-write-v43) · [Test](#6-test-the-controller) · [Troubleshooting](#troubleshooting)
+**Already unlocked?** If your controller reports `FR Blank RT Family` in SDP mode, skip step 3. **Trying to reconnect a stock Stadia controller?** Start with the [original reset, pairing and recovery guide](RESET-AND-PAIRING.md) — nothing needs flashing for that.
 
-## Before you start
+## What you get
 
-**What worked here.** After a successful write and reboot, Windows reported `045E:02B2`, named the wired device **Xbox 360 Controller for Windows**, and returned a connected XInput slot. This was one controller. Bluetooth, TV compatibility, vibration, headset audio and the LED effects below are upstream claims that still need hands-on testing.
+| Feature | Google Bluetooth firmware | Xbox v2.3 | Xbox v4.3 mod (this guide) |
+| --- | :---: | :---: | :---: |
+| Native Windows XInput | ❌ | ✅ | ✅ |
+| Bluetooth connectivity | ✅ | ✅ | ✅ |
+| Xbox controller identification | ❌ | ✅ | ✅ |
+| 1000 Hz USB polling | ❌ | ✅ | ✅ |
+| USB headphone jack (3.5 mm) audio | Limited | ✅ | ✅ |
+| Dual-motor vibration | Limited | ✅ | ✅ |
+| iOS / Android Xbox recognition | ❌ | ✅ | ✅ |
+| Samsung TV (Tizen 8) compatibility fix | ❌ | ❌ | ✅ |
+| Adjustable deadzones | ❌ | ❌ | ✅ |
+| Reactive LED ring | ❌ | ❌ | ✅ |
+| Sniper mode | ❌ | ❌ | ✅ |
+| Xbox Share button over Bluetooth | ❌ | ❌ | ✅ |
+| USB operation without a battery | ❌ | ❌ | ✅ |
+
+Sources: [wxl0055 · v2.3 firmware](https://github.com/wxl0055/stadia-xbox-controller-firmware) · [kleinerluki · v4.3 mod](https://github.com/kleinerluki/stadia-xbox-v4-mod).
+
+### What the v4.3 mod adds in practice
+
+- **Assistant short tap** — cycles the four LED modes: standard white → rumble + trigger reactive → dark-room rumble-only → stealth (off), then white again.
+- **Assistant held** — sniper mode: halves right-stick sensitivity to 50% while held.
+- **Capture button** — sends Xbox Share over Bluetooth.
+- **Reactive lighting** — the ring glows amber/orange on LT/RT pulls and flashes red/amber on rumble.
+- **Stealth mode** — LED completely off (no TV glare, longest battery life).
+- **USB without a battery** — runs over USB even if the battery is dead.
+- **Better BLE identity** — clean 18-byte `ADV_IND` + Microsoft manufacturer data, `"Microsoft"` / `"1914"` DIS fields, GAP name `Xbox Wireless Controller`.
+- **Tighter analogue response** — smaller deadzones than stock (table below).
+
+| Deadzone | Stock / v2.3 | v4.3 default |
+| --- | ---: | ---: |
+| Stick centre (inner) | 12.5% | **6%** |
+| Stick outer edge | 5% | 2% |
+| Trigger rest | 10% | **2.5%** |
+| Trigger full pull | 5% | 2% |
+
+Smaller deadzones can expose stick drift on worn controllers. A 7.5% stick deadzone is a sensible value for a used controller — see [Custom deadzones](#optional--custom-deadzones).
+
+## Before you start (what's the catch?)
+
+**What worked here.** After the write and reboot, Windows reported `045E:02B2`, named the wired device **Xbox 360 Controller for Windows**, and returned a connected XInput slot (Player 1). That was one controller. Bluetooth, TV compatibility, vibration, headset audio and the LED effects are upstream claims and still need hands-on testing on your side.
 
 > [!WARNING]
-> Flashing replaces the controller's application firmware. An interrupted write or wrong image can leave it unusable. This walkthrough makes no backup. Have a recovery plan before continuing. A factory reset won't restore the previous firmware.
+> Two things are permanent or risky:
 >
-> The prerequisite FR hardware change is permanent. Google's Bluetooth conversion alone doesn't establish FR status. This guide checks for FR and stops on locked or unidentified devices. It includes no unlock procedure.
+> - **Step 3 burns a one-time eFuse** inside the chip (`FIELD_RETURN`). Once burned it cannot be undone by software, hardware or reflashing. The controller still boots its stock firmware normally afterwards — it just stops rejecting unsigned firmware.
+> - **Step 6 replaces the application firmware.** An interrupted write or wrong image can leave the controller unusable. This walkthrough makes no backup, and a factory reset won't restore the previous firmware.
+>
+> The fuse tool's README notes that only PVT production units are supported and that serial numbers starting with `91`–`94` cannot be fused.
 
-### What's the catch?
+More catches:
 
-- **Xbox console support is unconfirmed.** The wired Windows name and Bluetooth name differ. Neither proves console compatibility.
-- **The mod changes sensitivity.** Center deadzone drops from 12.5% to 6% and resting trigger deadzone from 10% to 2.5%. Worn sticks may drift. Check them before playing.
-- **Audio uses USB.** The authors report 3.5 mm headset support and 1000 Hz polling over USB. Bluetooth rumble depends on the host. The Samsung TV fix was developed for Tizen 8.
-- **Personal, non-commercial research and study only.** Read the [base firmware license](https://github.com/wxl0055/stadia-xbox-controller-firmware/blob/8730b7604da0ca3e2822189e3e5f4c11dbbd3a05/LICENSE-v2.3) before downloading. The patcher's MIT license applies to the patcher. This repository distributes no firmware, drivers or flashing binaries.
+- **Xbox console support is unconfirmed.** The wired Windows name and the Bluetooth name differ; neither proves compatibility with Xbox One / Series X|S consoles. Intended hosts: Windows PC (Steam, PC Game Pass, Xbox Cloud Gaming), Android, iPhone/iPad and compatible Samsung TVs.
+- **The burn tool can change your trust store.** StadiaBurn's *Install USB driver* button imports a self-signed certificate into **Trusted Root Certification Authorities** and **Trusted Publishers**, because the WinUSB driver package (generated by libwdi) is signed with it. That is exactly what running Zadig manually does. Prefer not to? Skip the button and install WinUSB with [Zadig](https://zadig.akeo.ie/) yourself.
+- **The exe files are unsigned.** SmartScreen or antivirus may warn on first run.
+- **Administrator rights** are needed for the driver installs (one UAC prompt each).
+- **Personal, non-commercial research and study only.** The base firmware is under a [non-commercial license](firmware/LICENSE-v2.3.txt); the patcher is MIT. See [NOTICE.md](NOTICE.md).
 
 ### What you'll need
 
-A charged controller, a USB-C **data** cable, a stable USB port, Windows administrator access for drivers, [64-bit Python 3.11](https://www.python.org/downloads/windows/) on PATH, [Git for Windows](https://github.com/git-for-windows/git/releases/latest) and [Zadig](https://zadig.akeo.ie/). Disconnect other Stadia controllers and similar NXP devices. Keep the computer awake and connected to power. Close other flashing tools.
+A charged Stadia Controller (PVT unit), a USB-C **data** cable (charge-only cables won't pass input), a stable USB port, Windows administrator access, [64-bit Python 3.11](https://www.python.org/downloads/windows/) on PATH, [Git for Windows](https://github.com/git-for-windows/git/releases/latest) (only for cloning) and [Zadig](https://zadig.akeo.ie/) (only if a driver still has to be installed). Disconnect other Stadia controllers and similar NXP devices. Keep the computer awake and on power. Close other flashing tools.
 
-## 1. Prepare the files
+## 1. Get the files
 
-Open a normal PowerShell window. Run each block in order. Copy only the commands. If PowerShell shows `>>` while waiting for more input, press **Ctrl+C** and paste the complete block again.
+Everything is in this repository and on the [release page](https://github.com/danzig666/stadia-controller-guide/releases/latest):
+
+| File | Where | SHA-256 |
+| --- | --- | --- |
+| `StadiaBurn.exe` — eFuse unlock tool (English build of the Fuse Tool, v1.0.0) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.0.0/StadiaBurn.exe) · also [danzig666/stadia-fuse-tool-en](https://github.com/danzig666/stadia-fuse-tool-en/releases/tag/v1.0.0) | `c423e32a…` |
+| `StadiaFlashTool.zip` — flasher + `stadiatool.py` (upstream v1.0.0, unmodified) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.0.0/StadiaFlashTool.zip) · upstream [wxl0055/stadia-xbox-flasher](https://github.com/wxl0055/stadia-xbox-flasher/releases/tag/v1.0.0) | `c08ef7ad…` |
+| `v2.3-xbox-v4.3-mod.bin` — ready-to-flash v4.3 firmware (default 6% / 2.5% deadzones) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.0.0/v2.3-xbox-v4.3-mod.bin) | `2d4b095b…` |
+| `v2.3-final.bin` — unmodified base image (only for custom builds) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.0.0/v2.3-final.bin) | `50f9bbc3…` |
+| `patch_v23.py` — patcher (custom deadzones) | [`patcher/`](patcher/) · [patcher.zip](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.0.0/patcher.zip) | `864c23e5…` |
+| `SHA256SUMS.txt` — every checksum | [SHA256SUMS.txt](SHA256SUMS.txt) | — |
+
+Full hashes are in [`SHA256SUMS.txt`](SHA256SUMS.txt). `2d4b095bc545b5d5c50d233ce5eabab48a8e5a548ecb086263eebc6568fb550c` is the [v4.3 author's published default hash](https://github.com/kleinerluki/stadia-xbox-v4-mod/tree/f6f90bddbc07ea3fe8889ced03c2355a4122d1bd). The firmware is bit-exact reproducible from the base image with `patcher/patch_v23.py`.
+
+Clone the repository (recommended — it contains the firmware and helper scripts):
 
 ```powershell
 Set-Location $HOME
@@ -37,21 +99,17 @@ Set-Location .\stadia-controller-guide
 python --version
 ```
 
-Review [prepare.ps1](prepare.ps1) first. It downloads the pinned base image, patcher and flasher from their authors, checks SHA-256 before use, builds the default mod, extracts the flasher and installs PyUSB 1.3.1 in a local virtual environment. It never accesses the controller. Checksums identify the expected files. They cannot establish that third-party code is safe.
+Review [prepare.ps1](prepare.ps1) first. It verifies the committed firmware's SHA-256, downloads `StadiaFlashTool.zip` from this project's release (upstream release as fallback) and checks its hash, extracts the flasher, copies `libusb-1.0.dll` where `stadiatool.py` can load it, and installs PyUSB 1.3.1 into a local virtual environment. It never accesses the controller. Checksums identify the expected files; they cannot establish that third-party code is safe.
 
 ```powershell
 .\prepare.ps1
 ```
 
-Wait for **Prepared and verified**. Stop on any error. The output is `build\v2.3-xbox-v4.3-mod.bin`, 1,077,256 bytes. The [v4.3 author](https://github.com/kleinerluki/stadia-xbox-v4-mod/tree/f6f90bddbc07ea3fe8889ced03c2355a4122d1bd) publishes this default SHA-256:
-
-```text
-2d4b095bc545b5d5c50d233ce5eabab48a8e5a548ecb086263eebc6568fb550c
-```
+Wait for **Prepared and verified**. Stop on any error. The output is `build\v2.3-xbox-v4.3-mod.bin`, 1,077,256 bytes.
 
 ### Set up this PowerShell window
 
-Run this block now and again if you open a new window. It assumes the clone location above. The PATH change lasts only for this session. Keep this window open through step 5.
+Run this block now — and again if you open a new window. It assumes the clone location above. The PATH change lasts only for this session. Keep this window open through step 6.
 
 ```powershell
 $repo = Join-Path $HOME 'stadia-controller-guide'
@@ -64,11 +122,11 @@ $env:Path = "$PWD;$env:Path"
 & $py -I -c "import usb.backend.libusb1 as b; print('USB backend ready:', b.get_backend() is not None)"
 ```
 
-Continue only if you see `USB backend ready: True`. The v1.0.0 graphical flasher accepts the unmodified v2.3 image. The mod author uses the bundled Python tool for the patched image.
+Continue only if you see `USB backend ready: True`. The bundled `StadiaFlashTool.exe` GUI is in Chinese and only accepts the unmodified v2.3 image, so this guide drives the bundled `stadiatool.py` from PowerShell instead.
 
-## 2. Enter USB service mode
+## 2. Enter SDP mode
 
-The mint rings mark the buttons to press. **Options** is the narrow three-dot button on the upper left. **Assistant** is the round button with a cluster of dots below it.
+The mint rings mark the buttons to press. **Options** is the narrow three-dot (`···`) button on the upper left. **Assistant** is the round button with a cluster of dots below it.
 
 ![Hold the upper-left Options button while connecting USB-C.](images/options.svg)
 
@@ -82,13 +140,58 @@ The mint rings mark the buttons to press. **Options** is the narrow three-dot bu
 | Stage | USB ID | What to do |
 | --- | --- | --- |
 | Google bootloader | `18D1:946B` | Press the four-button combination |
-| SDP | `1FC9:0135` | Check WinUSB and the live FR name |
+| SDP | `1FC9:0135` | Check WinUSB and the live SP/FR name |
 | Temporary flashloader | `15A2:0073` | Check WinUSB again |
 | Wired Xbox mode | `045E:02B2` | Leave Windows drivers alone and test |
 
-## 3. Check the first driver and FR status
+The LED ring stays off in SDP mode. SDP lasts until the controller loses power, so you can unplug and replug without repeating the key combination (but a re-enumeration is needed after driver installs).
 
-Open [Zadig](https://zadig.akeo.ie/) as administrator. Choose **Options → List All Devices**. Find exactly **`1FC9:0135`**. If the current driver is already WinUSB, close Zadig. Otherwise select **WinUSB** as the target and choose **Install Driver** or **Replace Driver**. Wait for completion.
+## 3. Unlock the eFuse (only if locked)
+
+Skip this step if the controller already reports `FR Blank RT Family`. Not sure? StadiaBurn's status line (below) tells you.
+
+The unlock is done by **`StadiaBurn.exe`**, the English build of the [Stadia Fuse Tool](https://github.com/danzig666/stadia-fuse-tool-en) (upstream: [wxl0055/stadia-fuse-tool](https://github.com/wxl0055/stadia-fuse-tool), GPL-3.0; based on [nxp-sdp-overrun](https://codeberg.org/tchebb/nxp-sdp-overrun)). It sends one 2047-byte HID report that overflows the SDP BootROM's request buffer, runs a small payload from the report buffer, burns the `FIELD_RETURN` eFuse (OCOTP, eFuse 0 bit 31) and resets the chip. It reads the **live USB product string**, not the cached Device Manager name.
+
+Run it with the controller in SDP mode (double-click `StadiaBurn.exe`, or `.\StadiaBurn.exe` from PowerShell). The status line shows one of:
+
+| Status line in StadiaBurn | Meaning | Do |
+| --- | --- | --- |
+| **SDP mode · not fused, ready to burn** (`SP Blank RT Family`) | Locked, ready for the burn | continue with 3b |
+| **SDP mode · already fused (field return)** (`FR Blank RT Family`) | Already unlocked | skip to step 4 |
+| **SDP mode, but the driver is HIDClass** | WinUSB not installed for `1FC9:0135` yet | click **Install USB driver** (bottom left), accept the UAC prompt, then unplug/replug the controller (re-enter SDP if needed) |
+| **Normal mode** or **No controller detected** | Not in SDP mode | redo step 2 |
+
+### 3a. Command line (optional)
+
+The windowed exe has no console: `--check` writes its result to `%TEMP%\stadia_burn_cli.txt`. Nothing except `--burn` touches the eFuse.
+
+```powershell
+.\StadiaBurn.exe --check                          # print status (also written to %TEMP%\stadia_burn_cli.txt)
+.\StadiaBurn.exe --install-driver                 # install the WinUSB driver for 1FC9:0135 (admin)
+.\StadiaBurn.exe --burn --yes                     # burn without the confirmation dialog
+.\StadiaBurn.exe --clean-cache                    # clean the cached device name (admin)
+```
+
+### 3b. Burn the fuse
+
+1. With the status showing **SDP mode · not fused**, click **Burn fuse** (bottom right).
+2. Type `REOPEN` in the dialog and click **Burn**.
+3. Do not unplug and do not cut power. The chip resets itself and re-enumerates; the status becomes **SDP mode · already fused (field return)** with product `FR Blank RT Family`.
+4. The tool then offers to clean the stale Windows device name (`SP Blank` → `FR Blank`). Accept if you like — it needs one more administrator confirmation. Otherwise Device Manager may keep showing the old name until the device node is reinstalled.
+
+You can verify the burn yourself:
+
+| Check | Not fused | Fused |
+| --- | --- | --- |
+| USB product string | `SP Blank RT Family` | `FR Blank RT Family` |
+| SDP HAB mode report (`0x03`) | `0x12343412` (closed) | `0x56787856` (open / field return) |
+
+> [!WARNING]
+> The eFuse burn is **permanent**. After the burn the controller still boots the stock firmware normally and works as before — it simply stops rejecting unsigned firmware. The burn itself changes no controller functionality.
+
+## 4. Check the first driver and FR status
+
+Open [Zadig](https://zadig.akeo.ie/) as administrator. Choose **Options → List All Devices**. Find exactly **`1FC9:0135`**. If the current driver is already WinUSB, close Zadig. (StadiaBurn's *Install USB driver* already did this in step 3.) Otherwise select **WinUSB** as the target and choose **Install Driver** or **Replace Driver**. Wait for completion.
 
 > [!CAUTION]
 > Verify both halves of the USB ID before each driver change. Generic names such as USB Input Device can also refer to a mouse or keyboard. If the ID is missing or ambiguous, stop. Never replace the driver for the normal Xbox device.
@@ -99,12 +202,15 @@ Run the [read-only check](check.py). It reads the live USB product string becaus
 & $py -I $check sdp
 ```
 
-- **`1FC9:0135 FR Blank RT Family` and `Check passed.`** Continue.
-- **`SP Blank RT Family`**, missing name or any error — stop. The USB ID alone is shared by locked and unlocked controllers.
+- **`1FC9:0135 FR Blank RT Family` and `Check passed.`** — continue.
+- **`SP Blank RT Family`** — still locked: go back to step 3.
+- Missing name or any error — stop. The USB ID alone is shared by locked and unlocked controllers.
 
-## 4. Load the temporary flashloader
+`check.py` also accepts a firmware path (`check.py sdp <file>`) for custom builds, and `check.py status` lists the Stadia-family devices Windows exposes through WinUSB/libusb.
 
-This step loads code into RAM. It does not write the application firmware. Run only after the FR check succeeds.
+## 5. Load the temporary flashloader
+
+This step loads code into RAM. It does not write the application firmware. Run it only after the FR check succeeds.
 
 ```powershell
 & $py -I $check sdp
@@ -114,20 +220,20 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
-Wait for the device to reconnect. Our run printed `SDP load result: 0x88888888`. The important confirmation is the **new USB ID**.
+Expect output like `Found: 1fc9:0135 (NXP SemiConductors Inc FR Blank RT Family )`, `flashloader image is 100672 bytes` and `SDP load result: 0x88888888`. The important confirmation is the **new USB ID**.
 
-Repeat the [Zadig procedure](#3-check-the-first-driver-and-fr-status) for **`15A2:0073`** this time. It can appear as `USB COMPOSITE DEVICE` with the HidUsb driver. Windows tracks the two IDs separately. Close Zadig and verify:
+Repeat the [Zadig procedure](#4-check-the-first-driver-and-fr-status) for **`15A2:0073`** this time. It can appear as `USB COMPOSITE DEVICE` with the HidUsb driver. Windows tracks the two IDs separately. Close Zadig and verify:
 
 ```powershell
 & $py -I $check loader
 ```
 
-Look for `15A2:0073` and `Check passed.` Keep the same controller connected. If you unplug it before the write, return to step 2.
+Look for `15A2:0073` and `Check passed.` Keep the same controller connected. If you unplug it before the write, the flashloader is gone (RAM only): return to step 2 and run the block above again.
 
-## 5. Write v4.3
+## 6. Write v4.3
 
 > [!WARNING]
-> This block erases and rewrites the application partition. Run it once, only after steps 1–4 succeed. Do not unplug the controller, close PowerShell, suspend Windows or interrupt the command.
+> This block erases and rewrites the application partition. Run it once, only after steps 1–5 succeed. Do not unplug the controller, close PowerShell, suspend Windows or interrupt the command.
 
 ```powershell
 & $py -I $check loader
@@ -137,9 +243,24 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
-The report ID setting changes between stages because the Windows USB backend handles their packets differently. Wait for **Resetting device** and **Done!** followed by a USB reconnect. If the write fails, save the full output and see [Troubleshooting](#troubleshooting).
+The report ID setting changes between stages because the Windows USB backend handles their packets differently. A verified write looked like this:
 
-## 6. Test the controller
+```text
+Found: 15a2:0073 (FREESCALE SEMICONDUCTOR INC. USB COMPOSITE DEVICE)
+Detecting MCU type...
+MCU: 6c0000 (106XA0)
+Detecting Flash type...
+Flash: 17c8 (Giga-16m)
+Setting up flash
+Clearing GPR flags
+Flashing to Application A at 0x60040000...
+Resetting device
+Done!
+```
+
+Wait for **Resetting device** and **Done!** followed by a USB reconnect. If the write fails, save the full output and see [Troubleshooting](#troubleshooting).
+
+## 7. Test the controller
 
 **Wired.** Keep USB connected. Run the following in PowerShell. Look for `Xbox 360 Controller for Windows` with status `OK`. Select the controller in Game Controllers, open **Properties → Test**, and move both sticks, press the buttons and squeeze the triggers. Check for movement with the sticks released.
 
@@ -163,25 +284,84 @@ joy.cpl
 | Hold Assistant | Halve right-stick sensitivity while held. Release to aim normally |
 | Press Capture over Bluetooth | Send Xbox Share. Host support varies |
 
+## Optional — custom deadzones
+
+The prebuilt firmware uses the v4.3 defaults (6% stick / 2.5% trigger). To change them, patch the base image yourself — Python only, no compiler (the patcher accepts `--stick-dz` 1.0–25.0 and `--trigger-dz` 0.5–20.0, in percent):
+
+```powershell
+& $py "$repo\patcher\patch_v23.py" "$repo\firmware\v2.3-final.bin" "$build\v2.3-xbox-v4.3-mod-7.5.bin" --stick-dz 7.5 --trigger-dz 3.0
+```
+
+Then point the checks and the write at your file instead of `$fw`:
+
+```powershell
+$custom = "$build\v2.3-xbox-v4.3-mod-7.5.bin"
+& $py -I $check sdp $custom
+if ($LASTEXITCODE -eq 0) {
+    $env:STADIA_HID_STRIP_ID = '0'
+    & $py .\stadiatool.py flashloader
+}
+# after the flashloader and its WinUSB driver are ready:
+& $py -I $check loader $custom
+if ($LASTEXITCODE -eq 0) {
+    $env:STADIA_HID_STRIP_ID = '1'
+    & $py .\stadiatool.py flash_firmware $custom
+}
+```
+
+For a custom file `check.py` verifies the size, rejects the unpatched base image, and prints the file's SHA-256 instead of requiring the fixed default hash. The default settings remain bit-exact reproducible: `python patcher\patch_v23.py firmware\v2.3-final.bin out.bin` yields `2d4b095b…`.
+
 ## Troubleshooting
 
 | Symptom | Next step |
 | --- | --- |
 | PowerShell can't run scripts | Review the script and check `Get-ExecutionPolicy -List`. On a managed PC follow your administrator's policy. |
-| Download error, wrong hash or existing build folder | Stop. Check the upstream links and your network. Preserve any previous files by renaming `build` before retrying. Never skip a failed hash check. |
-| Missing ZIP or wrong folder | Run `Get-Location`. Start setup from the cloned repository. The archive belongs under `build`. |
+| Download error, wrong hash or existing build folder | Stop. Check the release and your network. Preserve previous files by renaming `build` before retrying. Never skip a failed hash check. |
+| `v2.3-xbox-v4.3-mod.bin not found in build\ or firmware\` | Run `.\prepare.ps1` from the repository folder. `check.py` looks in `build\` first, then `firmware\`. |
+| StadiaBurn shows **Normal mode** | Not in SDP mode: redo step 2 (Options while plugging in, then Options + Assistant + A + Y). |
+| StadiaBurn shows **SDP mode, but the driver is HIDClass** | Click **Install USB driver**, accept UAC, unplug/replug the controller (re-enter SDP if needed). |
+| StadiaBurn shows **already fused** | Skip step 3 and continue with step 4. |
+| Power loss or unplug during the burn | The burn is the riskiest moment. Reconnect in SDP mode and check the product string: `FR Blank RT Family` means the fuse is set, `SP Blank RT Family` means it is not. |
+| Device Manager still shows `SP Blank` after the burn | Windows cached the name. Use **Clean name cache** in StadiaBurn (admin) or trust the live product string. |
 | `NoBackendError` | Repeat the [session setup](#set-up-this-powershell-window). Verify `Test-Path .\libusb-1.0.dll` returns True and Python is 64-bit. |
 | No matching device or access denied | Close other controller tools. Check the cable, current USB ID and WinUSB binding. Use a direct USB port when starting over before the write. |
 | Still at `18D1:946B` | Release Options, then press all four buttons together. |
 | Disconnected after loading RAM only | Restart at step 2. Skip any WinUSB installation already complete for that ID. |
 | Write started but no `Done!` | Keep power connected. Save the last message and USB ID. Avoid repeated writes. Consult the [mod maintainer](https://github.com/kleinerluki/stadia-xbox-v4-mod/issues) before recovery. |
 | Two gamepads, or stale Bluetooth pairing | Disconnect one transport. Remove the old pairing on the host, then pair again. |
+| Stick drift after flashing | Expected with the tighter 6% deadzone on worn sticks. Rebuild with `--stick-dz 7.5` (or higher) — see [Custom deadzones](#optional--custom-deadzones). |
+
+## What's in this repository
+
+| Path | What it is |
+| --- | --- |
+| [`README.md`](README.md) | this guide |
+| [`RESET-AND-PAIRING.md`](RESET-AND-PAIRING.md) | original reset, pairing, recovery and input-test guide |
+| [`firmware/v2.3-xbox-v4.3-mod.bin`](firmware/v2.3-xbox-v4.3-mod.bin) | ready-to-flash v4.3 firmware, default build |
+| [`firmware/v2.3-final.bin`](firmware/v2.3-final.bin) | unmodified v2.3 base image (custom builds) |
+| [`firmware/LICENSE-v2.3.txt`](firmware/LICENSE-v2.3.txt) | non-commercial license of the base firmware |
+| [`patcher/patch_v23.py`](patcher/patch_v23.py) | patcher for custom builds |
+| [`patcher/LICENSE`](patcher/LICENSE) | MIT license of the patcher |
+| [`prepare.ps1`](prepare.ps1) | verifies the firmware, downloads the flasher, sets up PyUSB |
+| [`check.py`](check.py) | read-only USB checks (`status`, `sdp`, `loader`) |
+| [`SHA256SUMS.txt`](SHA256SUMS.txt) | all SHA-256 checksums |
+| [`NOTICE.md`](NOTICE.md) | credits and third-party licenses |
+| [`images/`](images/) | controller illustrations |
+
+The release assets (`StadiaBurn.exe`, `StadiaFlashTool.zip`, `patcher.zip`) are the compiled and third-party tools and are not committed to Git. Download them from the [releases page](https://github.com/danzig666/stadia-controller-guide/releases/latest).
 
 ## Sources and credits
 
-- [wxl0055 • v2.3 firmware](https://github.com/wxl0055/stadia-xbox-controller-firmware) and [Windows flasher v1.0.0](https://github.com/wxl0055/stadia-xbox-flasher/releases/tag/v1.0.0)
-- [kleinerluki • v4.3 patcher, controls and flashing notes](https://github.com/kleinerluki/stadia-xbox-v4-mod/tree/f6f90bddbc07ea3fe8889ced03c2355a4122d1bd)
-- [Zadig • Windows USB drivers](https://zadig.akeo.ie/) and [PyUSB](https://pypi.org/project/pyusb/1.3.1/)
+- [wxl0055 · Stadia Xbox Controller Firmware v2.3](https://github.com/wxl0055/stadia-xbox-controller-firmware) — the base firmware
+- [wxl0055 · Stadia Xbox Flasher v1.0.0](https://github.com/wxl0055/stadia-xbox-flasher/releases/tag/v1.0.0) — `StadiaFlashTool.zip` and `stadiatool.py`
+- [wxl0055 · Stadia Fuse Tool](https://github.com/wxl0055/stadia-fuse-tool) — original eFuse unlock tool
+- [danzig666 · Stadia Fuse Tool, English edition](https://github.com/danzig666/stadia-fuse-tool-en) — `StadiaBurn.exe` used in step 3
+- [kleinerluki · Stadia Xbox v4.3 Firmware Mod](https://github.com/kleinerluki/stadia-xbox-v4-mod/tree/f6f90bddbc07ea3fe8889ced03c2355a4122d1bd) — patcher, features and flashing notes
+- [Thomas Hebb · nxp-sdp-overrun](https://codeberg.org/tchebb/nxp-sdp-overrun) — exploit payload and technique behind the fuse tool
+- [GaryOderNichts · Looking into the Stadia Controller](https://garyodernichts.blogspot.com/2023/01/looking-into-stadia-controller.html) — reverse engineering and `stadiatool`
+- [Zadig](https://zadig.akeo.ie/) and [PyUSB 1.3.1](https://pypi.org/project/pyusb/1.3.1/)
 - [Original Stadia reset and pairing guide](RESET-AND-PAIRING.md) and its controller illustrations
 
-Independent community documentation. No affiliation with Google, Microsoft or the upstream authors.
+Licenses: firmware — non-commercial ([`firmware/LICENSE-v2.3.txt`](firmware/LICENSE-v2.3.txt)); patcher — MIT ([`patcher/LICENSE`](patcher/LICENSE)); fuse tool — GPL-3.0; the rest as noted in [NOTICE.md](NOTICE.md).
+
+Independent community documentation. No affiliation with Google, Microsoft, Xbox, NXP or the upstream authors.
