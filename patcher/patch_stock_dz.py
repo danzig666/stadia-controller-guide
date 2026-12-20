@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build the v4.4 image with the stock deadzone values.
+Build the v4.5 image with the stock deadzone values.
 
 Runs the upstream patch_v23.py (same folder) with the stock stick/trigger deadzones
 (12.5% inner stick, 10% trigger rest) and then restores the two deadzone values the upstream
@@ -28,8 +28,8 @@ STOCK_OUTER_DZ_MILLI = 5000    # 5.0%, restored here
 OUTER_DZ_OFFSETS = (0x0c40c8, 0x0c4008)  # JoyEndDzMilli (stick outer), TrPullDzMilli (trigger full pull)
 
 # Reference outputs of this script (the prebuilt images in firmware/)
-DEFAULT_OUT_SHA256 = "ab8f626cc4ada54f738aab232cdb1f0be6bd0d1e25e5070b7122557beac41491"
-TESLA_OUT_SHA256 = "0878509cfc5ac45f1db8e9b2e0aa2a652a3c4b099b9bace409da9a8ad8666ab4"
+DEFAULT_OUT_SHA256 = "13ab380f9d6875fc3a25cf63bd6f7aef638af71abebcda61fa652a16744af841"
+TESLA_OUT_SHA256 = "5196d3cf85c3730f560c8f229da547837ff7896ba10fc490dd64adae6ef24dbb"
 
 
 def build(data, keep_service_changed, connect_only_adv):
@@ -51,10 +51,10 @@ def build(data, keep_service_changed, connect_only_adv):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Patch v2.3-final.bin into a v4.4 image that keeps the stock deadzones."
+        description="Patch v2.3-final.bin into a v4.5 image that keeps the stock deadzones."
     )
     parser.add_argument("input", help="Path to unmodified v2.3-final.bin")
-    parser.add_argument("output", nargs="?", default="v2.3-xbox-v4.4-mod.bin", help="Output .bin path")
+    parser.add_argument("output", nargs="?", default="v2.3-xbox-v4.5-mod.bin", help="Output .bin path")
     parser.add_argument("--keep-service-changed", action="store_true",
                         help="Keep GATT Service Changed indications (Tesla preset)")
     parser.add_argument("--no-connect-only-adv", action="store_true",

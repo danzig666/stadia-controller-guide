@@ -11,24 +11,24 @@ Xbox, NXP or the upstream authors.
   License: **non-commercial** - see [`firmware/LICENSE-v2.3.txt`](firmware/LICENSE-v2.3.txt).
   Personal, non-commercial research and study use only; commercial use, resale or commercial
   redistribution requires the copyright holder's written permission.
-- **`v2.3-xbox-v4.4-mod.bin`** - the default v4.4 build with the stock deadzones restored
+- **`v2.3-xbox-v4.5-mod.bin`** - the default v4.5 build with the stock deadzones restored
   (Connect-Only ADV fix ON, Suppress GATT Service Changed ON; 12.5% stick / 10.0% trigger / 5.0% outer
   deadzones). The firmware it contains stays under the same non-commercial license. It is
   reproducible byte-for-byte with this guide's wrapper:
   `python patcher/patch_stock_dz.py firmware/v2.3-final.bin out.bin` produces
-  SHA-256 `ab8f626cc4ada54f738aab232cdb1f0be6bd0d1e25e5070b7122557beac41491`.
-- **`v2.3-xbox-v4.4-tesla-mod.bin`** - the v4.4 Tesla preset with stock deadzones (GATT Service
+  SHA-256 `13ab380f9d6875fc3a25cf63bd6f7aef638af71abebcda61fa652a16744af841`.
+- **`v2.3-xbox-v4.5-tesla-mod.bin`** - the v4.5 Tesla preset with stock deadzones (GATT Service
   Changed kept enabled): `python patcher/patch_stock_dz.py firmware/v2.3-final.bin out.bin --keep-service-changed`
-  produces SHA-256 `0878509cfc5ac45f1db8e9b2e0aa2a652a3c4b099b9bace409da9a8ad8666ab4`.
+  produces SHA-256 `5196d3cf85c3730f560c8f229da547837ff7896ba10fc490dd64adae6ef24dbb`.
 
 ## Patcher (`patcher/`)
 
-- **`patch_v23.py`** (and the optional `patcher.zip` release asset) - Stadia Xbox v4.4 Firmware Mod
+- **`patch_v23.py`** (and the optional `patcher.zip` release asset) - Stadia Xbox v4.5 Firmware Mod
   Patcher by **kleinerluki** (built collaboratively with Antigravity, with community contributions:
   `@knives69`, PR #1, Android 12 / Android TV reconnect fix; `@audioslayer`, Issue #2, Tesla /
   strict-host connect-only advertising fix):
   <https://github.com/kleinerluki/stadia-xbox-v4-mod> (pinned revision
-  `46359432b08c4915db35cb5079d05335fda33dcd`, tag `v4.4.0`).
+  `4b2fadd852e11d3bf8cd5d6040005a09916e0772`, tag `v4.5.1`).
   License: **MIT** - see [`patcher/LICENSE`](patcher/LICENSE).
 - **`patch_stock_dz.py`** - this guide's wrapper around `patch_v23.py` (MIT, written by danzig666):
   runs the upstream patcher with the stock stick/trigger deadzones and restores the two outer
@@ -49,8 +49,8 @@ Xbox, NXP or the upstream authors.
   plus a Python runtime and libusb. The GUI is in Chinese and only accepts the unmodified
   `v2.3-final.bin` hash, so this guide drives `stadiatool.py` from PowerShell instead.
 - **`StadiaModFlasher-Windows-x64.zip`** - the optional bilingual (DE/EN) Windows GUI flasher from
-  the `v4.4.0` upstream release of **kleinerluki/stadia-xbox-v4-mod**
-  (<https://github.com/kleinerluki/stadia-xbox-v4-mod/releases/tag/v4.4.0>); an unmodified copy of
+  the `v4.5.1` upstream release of **kleinerluki/stadia-xbox-v4-mod**
+  (<https://github.com/kleinerluki/stadia-xbox-v4-mod/releases/tag/v4.5.1>); an unmodified copy of
   the upstream release asset. It contains the patcher and flashing tool but no firmware.
 
 ## Illustrations (`images/`)

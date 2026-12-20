@@ -6,8 +6,8 @@ if (Test-Path -LiteralPath $root) { throw 'Move or rename the existing build fol
 New-Item -ItemType Directory -Path $root | Out-Null
 
 $firmwares = @(
-    @{ Name = 'v2.3-xbox-v4.4-mod.bin';       Hash = 'ab8f626cc4ada54f738aab232cdb1f0be6bd0d1e25e5070b7122557beac41491' },
-    @{ Name = 'v2.3-xbox-v4.4-tesla-mod.bin'; Hash = '0878509cfc5ac45f1db8e9b2e0aa2a652a3c4b099b9bace409da9a8ad8666ab4' }
+    @{ Name = 'v2.3-xbox-v4.5-mod.bin';       Hash = '13ab380f9d6875fc3a25cf63bd6f7aef638af71abebcda61fa652a16744af841' },
+    @{ Name = 'v2.3-xbox-v4.5-tesla-mod.bin'; Hash = '5196d3cf85c3730f560c8f229da547837ff7896ba10fc490dd64adae6ef24dbb' }
 )
 foreach ($item in $firmwares) {
     $source = Join-Path $repo "firmware\$($item.Name)"
@@ -16,7 +16,7 @@ foreach ($item in $firmwares) {
     Copy-Item -LiteralPath $source -Destination (Join-Path $root $item.Name)
     Write-Host "Verified $($item.Name)"
 }
-$fw = Join-Path $root 'v2.3-xbox-v4.4-mod.bin'
+$fw = Join-Path $root 'v2.3-xbox-v4.5-mod.bin'
 
 function Get-VerifiedDownload($name, $sha, $urls) {
     $file = Join-Path $root $name

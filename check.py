@@ -5,8 +5,8 @@ Usage:
   python check.py sdp [firmware.bin]      require SDP mode (1FC9:0135) with an FR Blank RT Family controller
   python check.py loader [firmware.bin]   require the temporary flashloader (15A2:0073)
 
-The firmware defaults to build\\v2.3-xbox-v4.4-mod.bin, then firmware\\v2.3-xbox-v4.4-mod.bin.
-Pass a path to check another build (e.g. v2.3-xbox-v4.4-tesla-mod.bin or a custom deadzone
+The firmware defaults to build\\v2.3-xbox-v4.5-mod.bin, then firmware\\v2.3-xbox-v4.5-mod.bin.
+Pass a path to check another build (e.g. v2.3-xbox-v4.5-tesla-mod.bin or a custom deadzone
 build): it must be the right size, patched, and not the unpatched base image.
 The prebuilt images are also verified to keep the stock deadzone values.
 """
@@ -20,12 +20,12 @@ import usb.util
 
 IDS = {(0x15A2, 0x0073), (0x18D1, 0x9400), (0x18D1, 0x946B), (0x1FC9, 0x0135)}
 FIRMWARE_SIZE = 1077256
-# v4.4 stock-deadzone build (12.5% stick / 10.0% trigger; Connect-Only ADV ON, Suppress Service Changed ON)
-DEFAULT_NAME = "v2.3-xbox-v4.4-mod.bin"
-DEFAULT_HASH = "ab8f626cc4ada54f738aab232cdb1f0be6bd0d1e25e5070b7122557beac41491"
-# v4.4 Tesla preset, stock deadzones (--keep-service-changed)
-TESLA_NAME = "v2.3-xbox-v4.4-tesla-mod.bin"
-TESLA_HASH = "0878509cfc5ac45f1db8e9b2e0aa2a652a3c4b099b9bace409da9a8ad8666ab4"
+# v4.5 stock-deadzone build (12.5% stick / 10.0% trigger; Connect-Only ADV ON, Suppress Service Changed ON)
+DEFAULT_NAME = "v2.3-xbox-v4.5-mod.bin"
+DEFAULT_HASH = "13ab380f9d6875fc3a25cf63bd6f7aef638af71abebcda61fa652a16744af841"
+# v4.5 Tesla preset, stock deadzones (--keep-service-changed)
+TESLA_NAME = "v2.3-xbox-v4.5-tesla-mod.bin"
+TESLA_HASH = "5196d3cf85c3730f560c8f229da547837ff7896ba10fc490dd64adae6ef24dbb"
 # unpatched wxl0055 v2.3-final.bin
 BASE_HASH = "50f9bbc3decbc805a8912b709b20ef839e2ec90b769bdc4c2ec40b1aa01e421e"
 KNOWN = {DEFAULT_NAME: DEFAULT_HASH, TESLA_NAME: TESLA_HASH}
@@ -55,7 +55,7 @@ def check_firmware(explicit):
     if len(data) != FIRMWARE_SIZE:
         sys.exit(f"STOP: unexpected firmware size ({len(data)} bytes): {firmware}")
     if digest == BASE_HASH:
-        sys.exit("STOP: this is the unpatched v2.3-final.bin, not the v4.4 mod.")
+        sys.exit("STOP: this is the unpatched v2.3-final.bin, not the v4.5 mod.")
     expected = KNOWN.get(firmware.name)
     if expected is not None and digest != expected:
         sys.exit(f"STOP: unexpected hash for {firmware.name}.")
