@@ -5,8 +5,9 @@ Usage:
   python check.py sdp [firmware.bin]      require SDP mode (1FC9:0135) with an FR Blank RT Family controller
   python check.py loader [firmware.bin]   require the temporary flashloader (15A2:0073)
 
-The firmware defaults to build\\v2.3-xbox-v4.3-mod.bin, then firmware\\v2.3-xbox-v4.3-mod.bin.
-Pass a path to check a custom build: it must be the right size, patched, and not the base image.
+The firmware defaults to build\\v2.3-xbox-v4.4-mod.bin, then firmware\\v2.3-xbox-v4.4-mod.bin.
+Pass a path to check another build (e.g. v2.3-xbox-v4.4-tesla-mod.bin or a custom deadzone
+build): it must be the right size, patched, and not the unpatched base image.
 """
 from pathlib import Path
 import hashlib
@@ -16,12 +17,16 @@ import usb.core
 import usb.util
 
 IDS = {(0x15A2, 0x0073), (0x18D1, 0x9400), (0x18D1, 0x946B), (0x1FC9, 0x0135)}
-FIRMWARE_NAME = "v2.3-xbox-v4.3-mod.bin"
 FIRMWARE_SIZE = 1077256
-# v4.3 default build (6.0% stick / 2.5% trigger deadzones)
-DEFAULT_HASH = "2d4b095bc545b5d5c50d233ce5eabab48a8e5a548ecb086263eebc6568fb550c"
+# v4.4 default build (6.0% stick / 2.5% trigger; Connect-Only ADV ON, Suppress Service Changed ON)
+DEFAULT_NAME = "v2.3-xbox-v4.4-mod.bin"
+DEFAULT_HASH = "20212cf99cab906df7a1d038999bf180c568cfddc35022afca1406da09fa3c98"
+# v4.4 Tesla preset (--keep-service-changed)
+TESLA_NAME = "v2.3-xbox-v4.4-tesla-mod.bin"
+TESLA_HASH = "84d88dd73136c961c5d34e9b776297f702baf7d131b33b39464369ce30c8d17f"
 # unpatched wxl0055 v2.3-final.bin
 BASE_HASH = "50f9bbc3decbc805a8912b709b20ef839e2ec90b769bdc4c2ec40b1aa01e421e"
+KNOWN = {DEFAULT_NAME: DEFAULT_HASH, TESLA_NAME: TESLA_HASH}
 
 
 def check_firmware(explicit):
@@ -29,22 +34,22 @@ def check_firmware(explicit):
         firmware = Path(explicit)
         if not firmware.is_file():
             sys.exit(f"STOP: firmware file not found: {firmware}")
-        custom = True
     else:
         root = Path(__file__).resolve().parent
-        candidates = (root / "build" / FIRMWARE_NAME, root / "firmware" / FIRMWARE_NAME)
+        candidates = [root / "build" / name for name in KNOWN]
+        candidates += [root / "firmware" / name for name in KNOWN]
         firmware = next((p for p in candidates if p.is_file()), None)
         if firmware is None:
-            sys.exit(f"STOP: {FIRMWARE_NAME} not found in build\\ or firmware\\. Run prepare.ps1 first.")
-        custom = False
+            sys.exit(f"STOP: {DEFAULT_NAME} not found in build\\ or firmware\\. Run prepare.ps1 first.")
     data = firmware.read_bytes()
     digest = hashlib.sha256(data).hexdigest()
     if len(data) != FIRMWARE_SIZE:
         sys.exit(f"STOP: unexpected firmware size ({len(data)} bytes): {firmware}")
     if digest == BASE_HASH:
-        sys.exit("STOP: this is the unpatched v2.3-final.bin, not the v4.3 mod.")
-    if not custom and digest != DEFAULT_HASH:
-        sys.exit("STOP: unexpected v4.3 firmware hash.")
+        sys.exit("STOP: this is the unpatched v2.3-final.bin, not the v4.4 mod.")
+    expected = KNOWN.get(firmware.name)
+    if expected is not None and digest != expected:
+        sys.exit(f"STOP: unexpected hash for {firmware.name}.")
     print(f"Firmware: {firmware}")
     print(f"Firmware SHA-256: {digest}")
     return digest

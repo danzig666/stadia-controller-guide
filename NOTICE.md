@@ -11,17 +11,23 @@ Xbox, NXP or the upstream authors.
   License: **non-commercial** - see [`firmware/LICENSE-v2.3.txt`](firmware/LICENSE-v2.3.txt).
   Personal, non-commercial research and study use only; commercial use, resale or commercial
   redistribution requires the copyright holder's written permission.
-- **`v2.3-xbox-v4.3-mod.bin`** - the default build produced by applying the v4.3 patcher to that
-  base image. The firmware it contains stays under the same non-commercial license.
-  It is reproducible byte-for-byte:
+- **`v2.3-xbox-v4.4-mod.bin`** - the default v4.4 build produced by applying the v4.4 patcher to that
+  base image (Connect-Only ADV fix ON, Suppress GATT Service Changed ON). The firmware it contains
+  stays under the same non-commercial license. It is reproducible byte-for-byte:
   `python patcher/patch_v23.py firmware/v2.3-final.bin out.bin` with default settings produces
-  SHA-256 `2d4b095bc545b5d5c50d233ce5eabab48a8e5a548ecb086263eebc6568fb550c`.
+  SHA-256 `20212cf99cab906df7a1d038999bf180c568cfddc35022afca1406da09fa3c98`.
+- **`v2.3-xbox-v4.4-tesla-mod.bin`** - the v4.4 Tesla preset (GATT Service Changed kept enabled):
+  `python patcher/patch_v23.py firmware/v2.3-final.bin out.bin --keep-service-changed` produces
+  SHA-256 `84d88dd73136c961c5d34e9b776297f702baf7d131b33b39464369ce30c8d17f`.
 
 ## Patcher (`patcher/`)
 
-- **`patch_v23.py`** (and the optional `patcher.zip` release asset) - Stadia Xbox v4.3 Firmware Mod
-  Patcher by **kleinerluki** (built collaboratively with Antigravity):
-  <https://github.com/kleinerluki/stadia-xbox-v4-mod> (pinned revision `f6f90bddbc07ea3fe8889ced03c2355a4122d1bd`).
+- **`patch_v23.py`** (and the optional `patcher.zip` release asset) - Stadia Xbox v4.4 Firmware Mod
+  Patcher by **kleinerluki** (built collaboratively with Antigravity, with community contributions:
+  `@knives69`, PR #1, Android 12 / Android TV reconnect fix; `@audioslayer`, Issue #2, Tesla /
+  strict-host connect-only advertising fix):
+  <https://github.com/kleinerluki/stadia-xbox-v4-mod> (pinned revision
+  `46359432b08c4915db35cb5079d05335fda33dcd`, tag `v4.4.0`).
   License: **MIT** - see [`patcher/LICENSE`](patcher/LICENSE).
 
 ## Windows tools (release assets)
@@ -38,6 +44,10 @@ Xbox, NXP or the upstream authors.
   `stadiatool` (<https://garyodernichts.blogspot.com/2023/01/looking-into-stadia-controller.html>),
   plus a Python runtime and libusb. The GUI is in Chinese and only accepts the unmodified
   `v2.3-final.bin` hash, so this guide drives `stadiatool.py` from PowerShell instead.
+- **`StadiaModFlasher-Windows-x64.zip`** - the optional bilingual (DE/EN) Windows GUI flasher from
+  the `v4.4.0` upstream release of **kleinerluki/stadia-xbox-v4-mod**
+  (<https://github.com/kleinerluki/stadia-xbox-v4-mod/releases/tag/v4.4.0>); an unmodified copy of
+  the upstream release asset. It contains the patcher and flashing tool but no firmware.
 
 ## Illustrations (`images/`)
 

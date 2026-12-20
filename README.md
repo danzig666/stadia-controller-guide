@@ -1,19 +1,19 @@
 # Stadia Controller → Xbox controller · complete Windows guide
 
-Turn a **factory (locked) Google Stadia Controller** into a **wired XInput + Bluetooth "Xbox Wireless Controller"** running the community **v4.3 firmware**. Windows 10/11 x64 only. Everything you need is in this repository and on the [releases page](https://github.com/danzig666/stadia-controller-guide/releases/latest).
+Turn a **factory (locked) Google Stadia Controller** into a **wired XInput + Bluetooth "Xbox Wireless Controller"** running the community **v4.4 firmware**. Windows 10/11 x64 only. Everything you need is in this repository and on the [releases page](https://github.com/danzig666/stadia-controller-guide/releases/latest).
 
 | Phase | Steps | Reversible? |
 | --- | --- | --- |
 | Prepare | [1. Get the files](#1-get-the-files) · [2. Enter SDP mode](#2-enter-sdp-mode) | — |
 | Unlock | [3. Burn the FIELD_RETURN eFuse](#3-unlock-the-efuse-only-if-locked) | **No — one-time eFuse** |
-| Flash | [4. Check WinUSB and FR status](#4-check-the-first-driver-and-fr-status) · [5. Load the flashloader](#5-load-the-temporary-flashloader) · [6. Write v4.3](#6-write-v43) | Re-flashable |
+| Flash | [4. Check WinUSB and FR status](#4-check-the-first-driver-and-fr-status) · [5. Load the flashloader](#5-load-the-temporary-flashloader) · [6. Write v4.4](#6-write-v44) | Re-flashable |
 | Use | [7. Test the controller](#7-test-the-controller) · [Custom deadzones](#optional--custom-deadzones) | — |
 
 **Already unlocked?** If your controller reports `FR Blank RT Family` in SDP mode, skip step 3. **Trying to reconnect a stock Stadia controller?** Start with the [original reset, pairing and recovery guide](RESET-AND-PAIRING.md) — nothing needs flashing for that.
 
 ## What you get
 
-| Feature | Google Bluetooth firmware | Xbox v2.3 | Xbox v4.3 mod (this guide) |
+| Feature | Google Bluetooth firmware | Xbox v2.3 | Xbox v4.4 mod (this guide) |
 | --- | :---: | :---: | :---: |
 | Native Windows XInput | ❌ | ✅ | ✅ |
 | Bluetooth connectivity | ✅ | ✅ | ✅ |
@@ -23,16 +23,20 @@ Turn a **factory (locked) Google Stadia Controller** into a **wired XInput + Blu
 | Dual-motor vibration | Limited | ✅ | ✅ |
 | iOS / Android Xbox recognition | ❌ | ✅ | ✅ |
 | Samsung TV (Tizen 8) compatibility fix | ❌ | ❌ | ✅ |
+| Android 12 / Android TV auto-reconnect fix | ❌ | ❌ | ✅ |
+| Tesla & strict-host auto-reconnect fix | ❌ | ❌ | ✅ |
 | Adjustable deadzones | ❌ | ❌ | ✅ |
 | Reactive LED ring | ❌ | ❌ | ✅ |
 | Sniper mode | ❌ | ❌ | ✅ |
 | Xbox Share button over Bluetooth | ❌ | ❌ | ✅ |
 | USB operation without a battery | ❌ | ❌ | ✅ |
 
-Sources: [wxl0055 · v2.3 firmware](https://github.com/wxl0055/stadia-xbox-controller-firmware) · [kleinerluki · v4.3 mod](https://github.com/kleinerluki/stadia-xbox-v4-mod).
+Sources: [wxl0055 · v2.3 firmware](https://github.com/wxl0055/stadia-xbox-controller-firmware) · [kleinerluki · v4.4 mod](https://github.com/kleinerluki/stadia-xbox-v4-mod).
 
-### What the v4.3 mod adds in practice
+### What the v4.4 mod adds in practice
 
+- **BLE auto-reconnect fixes (new in v4.4)** — the controller now fills in its advertising data when waking up in connect-only mode (fixes auto-reconnect on **Tesla**, **Samsung Smart TVs (Tizen 8)** and other strict BLE hosts) and suppresses the spurious GATT Service Changed indication (fixes reconnect on **Android 12 / Android TV**, where buttons otherwise stopped working until the controller was re-paired).
+- **Tesla preset** — Tesla needs GATT Service Changed kept enabled, so for a Tesla use the Tesla build (`v2.3-xbox-v4.4-tesla-mod.bin`, patched with `--keep-service-changed`) instead of the default image.
 - **Assistant short tap** — cycles the four LED modes: standard white → rumble + trigger reactive → dark-room rumble-only → stealth (off), then white again.
 - **Assistant held** — sniper mode: halves right-stick sensitivity to 50% while held.
 - **Capture button** — sends Xbox Share over Bluetooth.
@@ -42,7 +46,7 @@ Sources: [wxl0055 · v2.3 firmware](https://github.com/wxl0055/stadia-xbox-contr
 - **Better BLE identity** — clean 18-byte `ADV_IND` + Microsoft manufacturer data, `"Microsoft"` / `"1914"` DIS fields, GAP name `Xbox Wireless Controller`.
 - **Tighter analogue response** — smaller deadzones than stock (table below).
 
-| Deadzone | Stock / v2.3 | v4.3 default |
+| Deadzone | Stock / v2.3 | v4.4 default |
 | --- | ---: | ---: |
 | Stick centre (inner) | 12.5% | **6%** |
 | Stick outer edge | 5% | 2% |
@@ -53,7 +57,7 @@ Smaller deadzones can expose stick drift on worn controllers. A 7.5% stick deadz
 
 ## Before you start (what's the catch?)
 
-**What worked here.** After the write and reboot, Windows reported `045E:02B2`, named the wired device **Xbox 360 Controller for Windows**, and returned a connected XInput slot (Player 1). That was one controller. Bluetooth, TV compatibility, vibration, headset audio and the LED effects are upstream claims and still need hands-on testing on your side.
+**What worked here.** After the write and reboot (on the earlier v4.3 build), Windows reported `045E:02B2`, named the wired device **Xbox 360 Controller for Windows**, and returned a connected XInput slot (Player 1). That was one controller. v4.4 is built from the same base image and flashed the same way; its reconnect fixes are upstream-reported (Samsung Tizen 8 confirmed by the mod author, Android TV 12 and Tesla by contributors), but the v4.4 image itself was not re-tested here. Bluetooth, TV compatibility, vibration, headset audio and the LED effects still need hands-on testing on your side.
 
 > [!WARNING]
 > Two things are permanent or risky:
@@ -66,6 +70,7 @@ Smaller deadzones can expose stick drift on worn controllers. A 7.5% stick deadz
 More catches:
 
 - **Xbox console support is unconfirmed.** The wired Windows name and the Bluetooth name differ; neither proves compatibility with Xbox One / Series X|S consoles. Intended hosts: Windows PC (Steam, PC Game Pass, Xbox Cloud Gaming), Android, iPhone/iPad and compatible Samsung TVs.
+- **Tesla needs the Tesla build.** The default v4.4 image suppresses GATT Service Changed (good for Android 12 / Android TV, but Tesla needs it to stay enabled). For a Tesla, flash `v2.3-xbox-v4.4-tesla-mod.bin` or rebuild with `--keep-service-changed`.
 - **The burn tool can change your trust store.** StadiaBurn's *Install USB driver* button imports a self-signed certificate into **Trusted Root Certification Authorities** and **Trusted Publishers**, because the WinUSB driver package (generated by libwdi) is signed with it. That is exactly what running Zadig manually does. Prefer not to? Skip the button and install WinUSB with [Zadig](https://zadig.akeo.ie/) yourself.
 - **The exe files are unsigned.** SmartScreen or antivirus may warn on first run.
 - **Administrator rights** are needed for the driver installs (one UAC prompt each).
@@ -81,14 +86,16 @@ Everything is in this repository and on the [release page](https://github.com/da
 
 | File | Where | SHA-256 |
 | --- | --- | --- |
-| `StadiaBurn.exe` — eFuse unlock tool (English build of the Fuse Tool, v1.0.0) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.0.0/StadiaBurn.exe) · also [danzig666/stadia-fuse-tool-en](https://github.com/danzig666/stadia-fuse-tool-en/releases/tag/v1.0.0) | `c423e32a…` |
-| `StadiaFlashTool.zip` — flasher + `stadiatool.py` (upstream v1.0.0, unmodified) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.0.0/StadiaFlashTool.zip) · upstream [wxl0055/stadia-xbox-flasher](https://github.com/wxl0055/stadia-xbox-flasher/releases/tag/v1.0.0) | `c08ef7ad…` |
-| `v2.3-xbox-v4.3-mod.bin` — ready-to-flash v4.3 firmware (default 6% / 2.5% deadzones) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.0.0/v2.3-xbox-v4.3-mod.bin) | `2d4b095b…` |
-| `v2.3-final.bin` — unmodified base image (only for custom builds) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.0.0/v2.3-final.bin) | `50f9bbc3…` |
-| `patch_v23.py` — patcher (custom deadzones) | [`patcher/`](patcher/) · [patcher.zip](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.0.0/patcher.zip) | `864c23e5…` |
+| `StadiaBurn.exe` — eFuse unlock tool (English build of the Fuse Tool, v1.0.0) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/StadiaBurn.exe) · also [danzig666/stadia-fuse-tool-en](https://github.com/danzig666/stadia-fuse-tool-en/releases/tag/v1.0.0) | `c423e32a…` |
+| `StadiaFlashTool.zip` — flasher + `stadiatool.py` (upstream v1.0.0, unmodified) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/StadiaFlashTool.zip) · upstream [wxl0055/stadia-xbox-flasher](https://github.com/wxl0055/stadia-xbox-flasher/releases/tag/v1.0.0) | `c08ef7ad…` |
+| `v2.3-xbox-v4.4-mod.bin` — ready-to-flash v4.4 firmware (default: 6% / 2.5% deadzones, Android TV 12 preset) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/v2.3-xbox-v4.4-mod.bin) | `20212cf9…` |
+| `v2.3-xbox-v4.4-tesla-mod.bin` — v4.4 Tesla preset (GATT Service Changed kept enabled) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/v2.3-xbox-v4.4-tesla-mod.bin) | `84d88dd7…` |
+| `v2.3-final.bin` — unmodified base image (only for custom builds) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/v2.3-final.bin) | `50f9bbc3…` |
+| `patch_v23.py` — patcher (custom deadzones, reconnect options) | [`patcher/`](patcher/) · [patcher.zip](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/patcher.zip) | `9bf33f45…` |
+| `StadiaModFlasher-Windows-x64.zip` — optional upstream GUI flasher v4.4 (DE/EN) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/StadiaModFlasher-Windows-x64.zip) · upstream [v4.4.0](https://github.com/kleinerluki/stadia-xbox-v4-mod/releases/tag/v4.4.0) | `c261f69c…` |
 | `SHA256SUMS.txt` — every checksum | [SHA256SUMS.txt](SHA256SUMS.txt) | — |
 
-Full hashes are in [`SHA256SUMS.txt`](SHA256SUMS.txt). `2d4b095bc545b5d5c50d233ce5eabab48a8e5a548ecb086263eebc6568fb550c` is the [v4.3 author's published default hash](https://github.com/kleinerluki/stadia-xbox-v4-mod/tree/f6f90bddbc07ea3fe8889ced03c2355a4122d1bd). The firmware is bit-exact reproducible from the base image with `patcher/patch_v23.py`.
+Full hashes are in [`SHA256SUMS.txt`](SHA256SUMS.txt). `20212cf99cab906df7a1d038999bf180c568cfddc35022afca1406da09fa3c98` (default) and `84d88dd73136c961c5d34e9b776297f702baf7d131b33b39464369ce30c8d17f` (Tesla preset) are the [v4.4 author's published reference hashes](https://github.com/kleinerluki/stadia-xbox-v4-mod/tree/46359432b08c4915db35cb5079d05335fda33dcd). Both images are bit-exact reproducible from the base image with `patcher/patch_v23.py`.
 
 Clone the repository (recommended — it contains the firmware and helper scripts):
 
@@ -99,13 +106,13 @@ Set-Location .\stadia-controller-guide
 python --version
 ```
 
-Review [prepare.ps1](prepare.ps1) first. It verifies the committed firmware's SHA-256, downloads `StadiaFlashTool.zip` from this project's release (upstream release as fallback) and checks its hash, extracts the flasher, copies `libusb-1.0.dll` where `stadiatool.py` can load it, and installs PyUSB 1.3.1 into a local virtual environment. It never accesses the controller. Checksums identify the expected files; they cannot establish that third-party code is safe.
+Review [prepare.ps1](prepare.ps1) first. It verifies the SHA-256 of both committed firmware images (default and Tesla), downloads `StadiaFlashTool.zip` from this project's release (upstream release as fallback) and checks its hash, extracts the flasher, copies `libusb-1.0.dll` where `stadiatool.py` can load it, and installs PyUSB 1.3.1 into a local virtual environment. It never accesses the controller. Checksums identify the expected files; they cannot establish that third-party code is safe.
 
 ```powershell
 .\prepare.ps1
 ```
 
-Wait for **Prepared and verified**. Stop on any error. The output is `build\v2.3-xbox-v4.3-mod.bin`, 1,077,256 bytes.
+Wait for **Prepared and verified**. Stop on any error. The outputs are `build\v2.3-xbox-v4.4-mod.bin` and `build\v2.3-xbox-v4.4-tesla-mod.bin`, 1,077,256 bytes each.
 
 ### Set up this PowerShell window
 
@@ -115,7 +122,7 @@ Run this block now — and again if you open a new window. It assumes the clone 
 $repo = Join-Path $HOME 'stadia-controller-guide'
 $build = Join-Path $repo 'build'
 $py = Join-Path $build 'venv\Scripts\python.exe'
-$fw = Join-Path $build 'v2.3-xbox-v4.3-mod.bin'
+$fw = Join-Path $build 'v2.3-xbox-v4.4-mod.bin'
 $check = Join-Path $repo 'check.py'
 Set-Location -LiteralPath "$build\StadiaFlashTool\_internal\stadiatool" -ErrorAction Stop
 $env:Path = "$PWD;$env:Path"
@@ -230,7 +237,7 @@ Repeat the [Zadig procedure](#4-check-the-first-driver-and-fr-status) for **`15A
 
 Look for `15A2:0073` and `Check passed.` Keep the same controller connected. If you unplug it before the write, the flashloader is gone (RAM only): return to step 2 and run the block above again.
 
-## 6. Write v4.3
+## 6. Write v4.4
 
 > [!WARNING]
 > This block erases and rewrites the application partition. Run it once, only after steps 1–5 succeed. Do not unplug the controller, close PowerShell, suspend Windows or interrupt the command.
@@ -278,24 +285,37 @@ joy.cpl
 
 ![Assistant is the small round button on the left above the Stadia logo. Capture is its partner on the right.](images/controls.svg)
 
-| Action | Expected behavior in v4.3 |
+| Action | Expected behavior in v4.4 |
 | --- | --- |
 | Tap Assistant briefly | Cycle from white to trigger and rumble effects, then rumble only, then lights off, then white again |
 | Hold Assistant | Halve right-stick sensitivity while held. Release to aim normally |
 | Press Capture over Bluetooth | Send Xbox Share. Host support varies |
 
+### Tesla and other strict BLE hosts
+
+v4.4 fixes BLE reconnects on strict hosts (Tesla, Samsung Tizen 8 TVs, Android 12 / Android TV). Tesla is the exception: it needs the GATT Service Changed indication to stay **enabled**, so it uses the Tesla preset instead of the default image.
+
+- **Prebuilt:** [`firmware/v2.3-xbox-v4.4-tesla-mod.bin`](firmware/v2.3-xbox-v4.4-tesla-mod.bin), SHA-256 `84d88dd7…`. Flash it exactly like the default image, passing its path to `check.py` and `flash_firmware` (same pattern as [Custom deadzones](#optional--custom-deadzones)).
+- **Or build it:** `& $py "$repo\patcher\patch_v23.py" "$repo\firmware\v2.3-final.bin" "$build\v2.3-xbox-v4.4-tesla-mod.bin" --keep-service-changed`
+
+## Alternative — upstream Windows GUI flasher
+
+The v4.4 author also ships a bilingual (DE/EN) GUI tool, **`StadiaModFlasher.exe`** (`StadiaModFlasher-Windows-x64.zip`): sliders for the stick and trigger deadzones, checkboxes for the Connect-Only ADV and Suppress GATT Service Changed fixes (uncheck Service Changed for Tesla), and a one-click **Patch & Flash Controller**. Upstream says it needs no Zadig driver install (native HID + WinUSB). It is *not* verified in this walkthrough — the PowerShell path above is the tested one. The zip contains no firmware: point it at your own `v2.3-final.bin` and `restricted_ivt_flashloader.bin` (inside `StadiaFlashTool.zip` under `_internal\stadiatool\data\`).
+
+Download: [this project's release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/StadiaModFlasher-Windows-x64.zip) (mirror, SHA-256 `c261f69c…`) or the [upstream v4.4.0 release](https://github.com/kleinerluki/stadia-xbox-v4-mod/releases/tag/v4.4.0).
+
 ## Optional — custom deadzones
 
-The prebuilt firmware uses the v4.3 defaults (6% stick / 2.5% trigger). To change them, patch the base image yourself — Python only, no compiler (the patcher accepts `--stick-dz` 1.0–25.0 and `--trigger-dz` 0.5–20.0, in percent):
+The prebuilt firmware uses the v4.4 defaults (6% stick / 2.5% trigger). To change them, patch the base image yourself — Python only, no compiler (the patcher accepts `--stick-dz` 1.0–25.0 and `--trigger-dz` 0.5–20.0, in percent; plus `--keep-service-changed` for Tesla and `--no-connect-only-adv` to revert that fix):
 
 ```powershell
-& $py "$repo\patcher\patch_v23.py" "$repo\firmware\v2.3-final.bin" "$build\v2.3-xbox-v4.3-mod-7.5.bin" --stick-dz 7.5 --trigger-dz 3.0
+& $py "$repo\patcher\patch_v23.py" "$repo\firmware\v2.3-final.bin" "$build\v2.3-xbox-v4.4-mod-7.5.bin" --stick-dz 7.5 --trigger-dz 3.0
 ```
 
 Then point the checks and the write at your file instead of `$fw`:
 
 ```powershell
-$custom = "$build\v2.3-xbox-v4.3-mod-7.5.bin"
+$custom = "$build\v2.3-xbox-v4.4-mod-7.5.bin"
 & $py -I $check sdp $custom
 if ($LASTEXITCODE -eq 0) {
     $env:STADIA_HID_STRIP_ID = '0'
@@ -309,7 +329,7 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
-For a custom file `check.py` verifies the size, rejects the unpatched base image, and prints the file's SHA-256 instead of requiring the fixed default hash. The default settings remain bit-exact reproducible: `python patcher\patch_v23.py firmware\v2.3-final.bin out.bin` yields `2d4b095b…`.
+For a custom file `check.py` verifies the size, rejects the unpatched base image, and prints the file's SHA-256 instead of requiring the fixed default hash. The default settings remain bit-exact reproducible: `python patcher\patch_v23.py firmware\v2.3-final.bin out.bin` yields `20212cf9…`, and adding `--keep-service-changed` yields the Tesla hash `84d88dd7…`.
 
 ## Troubleshooting
 
@@ -317,7 +337,7 @@ For a custom file `check.py` verifies the size, rejects the unpatched base image
 | --- | --- |
 | PowerShell can't run scripts | Review the script and check `Get-ExecutionPolicy -List`. On a managed PC follow your administrator's policy. |
 | Download error, wrong hash or existing build folder | Stop. Check the release and your network. Preserve previous files by renaming `build` before retrying. Never skip a failed hash check. |
-| `v2.3-xbox-v4.3-mod.bin not found in build\ or firmware\` | Run `.\prepare.ps1` from the repository folder. `check.py` looks in `build\` first, then `firmware\`. |
+| `v2.3-xbox-v4.4-mod.bin not found in build\ or firmware\` | Run `.\prepare.ps1` from the repository folder. `check.py` looks in `build\` first, then `firmware\`. |
 | StadiaBurn shows **Normal mode** | Not in SDP mode: redo step 2 (Options while plugging in, then Options + Assistant + A + Y). |
 | StadiaBurn shows **SDP mode, but the driver is HIDClass** | Click **Install USB driver**, accept UAC, unplug/replug the controller (re-enter SDP if needed). |
 | StadiaBurn shows **already fused** | Skip step 3 and continue with step 4. |
@@ -329,6 +349,9 @@ For a custom file `check.py` verifies the size, rejects the unpatched base image
 | Disconnected after loading RAM only | Restart at step 2. Skip any WinUSB installation already complete for that ID. |
 | Write started but no `Done!` | Keep power connected. Save the last message and USB ID. Avoid repeated writes. Consult the [mod maintainer](https://github.com/kleinerluki/stadia-xbox-v4-mod/issues) before recovery. |
 | Two gamepads, or stale Bluetooth pairing | Disconnect one transport. Remove the old pairing on the host, then pair again. |
+| Tesla: buttons stop working after an auto-reconnect | Flash the Tesla preset (`v2.3-xbox-v4.4-tesla-mod.bin`, or `--keep-service-changed`). It keeps the GATT Service Changed indication enabled, which Tesla needs. |
+| Android TV 12 / Android TV loses buttons after a reconnect | Make sure the default v4.4 image is flashed (Suppress GATT Service Changed ON). v4.3 and older did not have this fix. |
+| Auto-reconnect fails after waking the controller | Use the v4.4 default image (Connect-Only ADV fix ON). Rebuild with `--no-connect-only-adv` only if a host needs the old advertising behaviour. |
 | Stick drift after flashing | Expected with the tighter 6% deadzone on worn sticks. Rebuild with `--stick-dz 7.5` (or higher) — see [Custom deadzones](#optional--custom-deadzones). |
 
 ## What's in this repository
@@ -337,18 +360,19 @@ For a custom file `check.py` verifies the size, rejects the unpatched base image
 | --- | --- |
 | [`README.md`](README.md) | this guide |
 | [`RESET-AND-PAIRING.md`](RESET-AND-PAIRING.md) | original reset, pairing, recovery and input-test guide |
-| [`firmware/v2.3-xbox-v4.3-mod.bin`](firmware/v2.3-xbox-v4.3-mod.bin) | ready-to-flash v4.3 firmware, default build |
+| [`firmware/v2.3-xbox-v4.4-mod.bin`](firmware/v2.3-xbox-v4.4-mod.bin) | ready-to-flash v4.4 firmware, default build |
+| [`firmware/v2.3-xbox-v4.4-tesla-mod.bin`](firmware/v2.3-xbox-v4.4-tesla-mod.bin) | ready-to-flash v4.4 firmware, Tesla preset |
 | [`firmware/v2.3-final.bin`](firmware/v2.3-final.bin) | unmodified v2.3 base image (custom builds) |
 | [`firmware/LICENSE-v2.3.txt`](firmware/LICENSE-v2.3.txt) | non-commercial license of the base firmware |
 | [`patcher/patch_v23.py`](patcher/patch_v23.py) | patcher for custom builds |
 | [`patcher/LICENSE`](patcher/LICENSE) | MIT license of the patcher |
-| [`prepare.ps1`](prepare.ps1) | verifies the firmware, downloads the flasher, sets up PyUSB |
+| [`prepare.ps1`](prepare.ps1) | verifies both firmware images, downloads the flasher, sets up PyUSB |
 | [`check.py`](check.py) | read-only USB checks (`status`, `sdp`, `loader`) |
 | [`SHA256SUMS.txt`](SHA256SUMS.txt) | all SHA-256 checksums |
 | [`NOTICE.md`](NOTICE.md) | credits and third-party licenses |
 | [`images/`](images/) | controller illustrations |
 
-The release assets (`StadiaBurn.exe`, `StadiaFlashTool.zip`, `patcher.zip`) are the compiled and third-party tools and are not committed to Git. Download them from the [releases page](https://github.com/danzig666/stadia-controller-guide/releases/latest).
+The release assets (`StadiaBurn.exe`, `StadiaFlashTool.zip`, `StadiaModFlasher-Windows-x64.zip`, `patcher.zip`) are the compiled and third-party tools and are not committed to Git. Download them from the [releases page](https://github.com/danzig666/stadia-controller-guide/releases/latest).
 
 ## Sources and credits
 
@@ -356,7 +380,8 @@ The release assets (`StadiaBurn.exe`, `StadiaFlashTool.zip`, `patcher.zip`) are 
 - [wxl0055 · Stadia Xbox Flasher v1.0.0](https://github.com/wxl0055/stadia-xbox-flasher/releases/tag/v1.0.0) — `StadiaFlashTool.zip` and `stadiatool.py`
 - [wxl0055 · Stadia Fuse Tool](https://github.com/wxl0055/stadia-fuse-tool) — original eFuse unlock tool
 - [danzig666 · Stadia Fuse Tool, English edition](https://github.com/danzig666/stadia-fuse-tool-en) — `StadiaBurn.exe` used in step 3
-- [kleinerluki · Stadia Xbox v4.3 Firmware Mod](https://github.com/kleinerluki/stadia-xbox-v4-mod/tree/f6f90bddbc07ea3fe8889ced03c2355a4122d1bd) — patcher, features and flashing notes
+- [kleinerluki · Stadia Xbox v4.4 Firmware Mod](https://github.com/kleinerluki/stadia-xbox-v4-mod/tree/46359432b08c4915db35cb5079d05335fda33dcd) — patcher, GUI flasher, features and flashing notes
+- Android 12 / Android TV reconnect fix (PR #1): [@knives69](https://github.com/knives69) · Tesla connect-only advertising fix (Issue #2): [@audioslayer](https://github.com/audioslayer)
 - [Thomas Hebb · nxp-sdp-overrun](https://codeberg.org/tchebb/nxp-sdp-overrun) — exploit payload and technique behind the fuse tool
 - [GaryOderNichts · Looking into the Stadia Controller](https://garyodernichts.blogspot.com/2023/01/looking-into-stadia-controller.html) — reverse engineering and `stadiatool`
 - [Zadig](https://zadig.akeo.ie/) and [PyUSB 1.3.1](https://pypi.org/project/pyusb/1.3.1/)
