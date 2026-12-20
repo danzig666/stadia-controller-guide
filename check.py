@@ -8,9 +8,11 @@ Usage:
 The firmware defaults to build\\v2.3-xbox-v4.4-mod.bin, then firmware\\v2.3-xbox-v4.4-mod.bin.
 Pass a path to check another build (e.g. v2.3-xbox-v4.4-tesla-mod.bin or a custom deadzone
 build): it must be the right size, patched, and not the unpatched base image.
+The prebuilt images are also verified to keep the stock deadzone values.
 """
 from pathlib import Path
 import hashlib
+import struct
 import sys
 
 import usb.core
@@ -18,15 +20,22 @@ import usb.util
 
 IDS = {(0x15A2, 0x0073), (0x18D1, 0x9400), (0x18D1, 0x946B), (0x1FC9, 0x0135)}
 FIRMWARE_SIZE = 1077256
-# v4.4 default build (6.0% stick / 2.5% trigger; Connect-Only ADV ON, Suppress Service Changed ON)
+# v4.4 stock-deadzone build (12.5% stick / 10.0% trigger; Connect-Only ADV ON, Suppress Service Changed ON)
 DEFAULT_NAME = "v2.3-xbox-v4.4-mod.bin"
-DEFAULT_HASH = "20212cf99cab906df7a1d038999bf180c568cfddc35022afca1406da09fa3c98"
-# v4.4 Tesla preset (--keep-service-changed)
+DEFAULT_HASH = "ab8f626cc4ada54f738aab232cdb1f0be6bd0d1e25e5070b7122557beac41491"
+# v4.4 Tesla preset, stock deadzones (--keep-service-changed)
 TESLA_NAME = "v2.3-xbox-v4.4-tesla-mod.bin"
-TESLA_HASH = "84d88dd73136c961c5d34e9b776297f702baf7d131b33b39464369ce30c8d17f"
+TESLA_HASH = "0878509cfc5ac45f1db8e9b2e0aa2a652a3c4b099b9bace409da9a8ad8666ab4"
 # unpatched wxl0055 v2.3-final.bin
 BASE_HASH = "50f9bbc3decbc805a8912b709b20ef839e2ec90b769bdc4c2ec40b1aa01e421e"
 KNOWN = {DEFAULT_NAME: DEFAULT_HASH, TESLA_NAME: TESLA_HASH}
+# KVS deadzone values kept at stock in the prebuilt images (file offset -> milli-percent)
+STOCK_DEADZONES = {
+    0x0C40A8: 12500,  # JoyMidDzMilli: inner stick deadzone, 12.5%
+    0x0C40C8: 5000,   # JoyEndDzMilli: outer stick deadzone, 5.0%
+    0x0C3FE8: 10000,  # TrRestDzMilli: trigger rest deadzone, 10.0%
+    0x0C4008: 5000,   # TrPullDzMilli: trigger full-pull deadzone, 5.0%
+}
 
 
 def check_firmware(explicit):
@@ -50,8 +59,16 @@ def check_firmware(explicit):
     expected = KNOWN.get(firmware.name)
     if expected is not None and digest != expected:
         sys.exit(f"STOP: unexpected hash for {firmware.name}.")
+    if expected is not None:
+        for offset, milli in STOCK_DEADZONES.items():
+            value = struct.unpack("<I", data[offset:offset + 4])[0]
+            if value != milli:
+                sys.exit(f"STOP: {firmware.name} changes a deadzone "
+                         f"(0x{offset:06x} = {value / 1000:.1f}%, stock {milli / 1000:.1f}%).")
     print(f"Firmware: {firmware}")
     print(f"Firmware SHA-256: {digest}")
+    if expected is not None:
+        print("Deadzones: stock (12.5% stick / 10.0% trigger)")
     return digest
 
 

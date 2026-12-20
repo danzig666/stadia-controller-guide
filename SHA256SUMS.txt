@@ -1,20 +1,21 @@
 # ---------------------------------------------------------------
-# Guide release v1.1.0 assets (download them from
+# Guide release v1.2.0 assets (download them from
 # https://github.com/danzig666/stadia-controller-guide/releases/latest)
 # ---------------------------------------------------------------
 c423e32acbbc6cba946264d2aa667d854974a58b8973cfa758df9bae114b68d4  StadiaBurn.exe
 c08ef7ad12195ccf5c26f0843f7f2093e171d3d3ca1f5f4cd8ce645f1398ec12  StadiaFlashTool.zip
 c261f69c3d9084ef0f1a61fb9323f2ad49dccc3a0c622af8543d1d6c9c67f7ed  StadiaModFlasher-Windows-x64.zip
-20212cf99cab906df7a1d038999bf180c568cfddc35022afca1406da09fa3c98  v2.3-xbox-v4.4-mod.bin
-84d88dd73136c961c5d34e9b776297f702baf7d131b33b39464369ce30c8d17f  v2.3-xbox-v4.4-tesla-mod.bin
+ab8f626cc4ada54f738aab232cdb1f0be6bd0d1e25e5070b7122557beac41491  v2.3-xbox-v4.4-mod.bin
+0878509cfc5ac45f1db8e9b2e0aa2a652a3c4b099b9bace409da9a8ad8666ab4  v2.3-xbox-v4.4-tesla-mod.bin
 50f9bbc3decbc805a8912b709b20ef839e2ec90b769bdc4c2ec40b1aa01e421e  v2.3-final.bin
 81f8d8e807c45a4a8b94ef15c81a491ae43f701683109954e20644ac81332965  patcher.zip
 
 # ---------------------------------------------------------------
 # Files tracked in this repository
 # ---------------------------------------------------------------
-20212cf99cab906df7a1d038999bf180c568cfddc35022afca1406da09fa3c98  firmware/v2.3-xbox-v4.4-mod.bin
-84d88dd73136c961c5d34e9b776297f702baf7d131b33b39464369ce30c8d17f  firmware/v2.3-xbox-v4.4-tesla-mod.bin
+ab8f626cc4ada54f738aab232cdb1f0be6bd0d1e25e5070b7122557beac41491  firmware/v2.3-xbox-v4.4-mod.bin
+0878509cfc5ac45f1db8e9b2e0aa2a652a3c4b099b9bace409da9a8ad8666ab4  firmware/v2.3-xbox-v4.4-tesla-mod.bin
 50f9bbc3decbc805a8912b709b20ef839e2ec90b769bdc4c2ec40b1aa01e421e  firmware/v2.3-final.bin
 9bf33f450cef4cff40e28e7292fa4e8b406a8fdb51423c33d4a73f9fb2a56bc4  patcher/patch_v23.py
+f6d532132141bb37e605ab1b14cc3cbe181ad3a8507377d521e8c0507062ac81  patcher/patch_stock_dz.py
 405a4fbad99be0cec23eccc05b4dc53be882c4bca3fa7a6c634d742f3192cd40  patcher/LICENSE

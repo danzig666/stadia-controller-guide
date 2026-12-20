@@ -44,16 +44,16 @@ Sources: [wxl0055 · v2.3 firmware](https://github.com/wxl0055/stadia-xbox-contr
 - **Stealth mode** — LED completely off (no TV glare, longest battery life).
 - **USB without a battery** — runs over USB even if the battery is dead.
 - **Better BLE identity** — clean 18-byte `ADV_IND` + Microsoft manufacturer data, `"Microsoft"` / `"1914"` DIS fields, GAP name `Xbox Wireless Controller`.
-- **Tighter analogue response** — smaller deadzones than stock (table below).
+- **Deadzones kept stock** — the prebuilt images in this guide keep the factory deadzone values (the upstream patcher's own defaults are tighter; both are shown below and you can build either — see [Custom deadzones](#optional--custom-deadzones)).
 
-| Deadzone | Stock / v2.3 | v4.4 default |
-| --- | ---: | ---: |
-| Stick centre (inner) | 12.5% | **6%** |
-| Stick outer edge | 5% | 2% |
-| Trigger rest | 10% | **2.5%** |
-| Trigger full pull | 5% | 2% |
+| Deadzone | Stock / v2.3 | Prebuilt here | Upstream patcher defaults |
+| --- | ---: | ---: | ---: |
+| Stick centre (inner stick) | 12.5% | 12.5% | 6% |
+| Stick outer edge | 5% | 5% | 2% |
+| Trigger rest | 10% | 10% | 2.5% |
+| Trigger full pull | 5% | 5% | 2% |
 
-Smaller deadzones can expose stick drift on worn controllers. A 7.5% stick deadzone is a sensible value for a used controller — see [Custom deadzones](#optional--custom-deadzones).
+The prebuilt images feel exactly like the stock controller because every deadzone stays at its factory value. The upstream patcher defaults to tighter values; tighter deadzones can expose stick drift on worn controllers (a 7.5% stick deadzone is a sensible middle ground).
 
 ## Before you start (what's the catch?)
 
@@ -86,16 +86,16 @@ Everything is in this repository and on the [release page](https://github.com/da
 
 | File | Where | SHA-256 |
 | --- | --- | --- |
-| `StadiaBurn.exe` — eFuse unlock tool (English build of the Fuse Tool, v1.0.0) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/StadiaBurn.exe) · also [danzig666/stadia-fuse-tool-en](https://github.com/danzig666/stadia-fuse-tool-en/releases/tag/v1.0.0) | `c423e32a…` |
-| `StadiaFlashTool.zip` — flasher + `stadiatool.py` (upstream v1.0.0, unmodified) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/StadiaFlashTool.zip) · upstream [wxl0055/stadia-xbox-flasher](https://github.com/wxl0055/stadia-xbox-flasher/releases/tag/v1.0.0) | `c08ef7ad…` |
-| `v2.3-xbox-v4.4-mod.bin` — ready-to-flash v4.4 firmware (default: 6% / 2.5% deadzones, Android TV 12 preset) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/v2.3-xbox-v4.4-mod.bin) | `20212cf9…` |
-| `v2.3-xbox-v4.4-tesla-mod.bin` — v4.4 Tesla preset (GATT Service Changed kept enabled) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/v2.3-xbox-v4.4-tesla-mod.bin) | `84d88dd7…` |
-| `v2.3-final.bin` — unmodified base image (only for custom builds) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/v2.3-final.bin) | `50f9bbc3…` |
-| `patch_v23.py` — patcher (custom deadzones, reconnect options) | [`patcher/`](patcher/) · [patcher.zip](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/patcher.zip) | `9bf33f45…` |
-| `StadiaModFlasher-Windows-x64.zip` — optional upstream GUI flasher v4.4 (DE/EN) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/StadiaModFlasher-Windows-x64.zip) · upstream [v4.4.0](https://github.com/kleinerluki/stadia-xbox-v4-mod/releases/tag/v4.4.0) | `c261f69c…` |
+| `StadiaBurn.exe` — eFuse unlock tool (English build of the Fuse Tool, v1.0.0) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.2.0/StadiaBurn.exe) · also [danzig666/stadia-fuse-tool-en](https://github.com/danzig666/stadia-fuse-tool-en/releases/tag/v1.0.0) | `c423e32a…` |
+| `StadiaFlashTool.zip` — flasher + `stadiatool.py` (upstream v1.0.0, unmodified) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.2.0/StadiaFlashTool.zip) · upstream [wxl0055/stadia-xbox-flasher](https://github.com/wxl0055/stadia-xbox-flasher/releases/tag/v1.0.0) | `c08ef7ad…` |
+| `v2.3-xbox-v4.4-mod.bin` — ready-to-flash v4.4 firmware (stock deadzones, Android TV 12 preset) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.2.0/v2.3-xbox-v4.4-mod.bin) | `ab8f626c…` |
+| `v2.3-xbox-v4.4-tesla-mod.bin` — v4.4 Tesla preset (stock deadzones, GATT Service Changed kept enabled) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.2.0/v2.3-xbox-v4.4-tesla-mod.bin) | `0878509c…` |
+| `v2.3-final.bin` — unmodified base image (only for custom builds) | [`firmware/`](firmware/) · [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.2.0/v2.3-final.bin) | `50f9bbc3…` |
+| `patch_v23.py` — patcher (custom deadzones, reconnect options) | [`patcher/`](patcher/) · [patcher.zip](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.2.0/patcher.zip) | `9bf33f45…` |
+| `StadiaModFlasher-Windows-x64.zip` — optional upstream GUI flasher v4.4 (DE/EN) | [release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.2.0/StadiaModFlasher-Windows-x64.zip) · upstream [v4.4.0](https://github.com/kleinerluki/stadia-xbox-v4-mod/releases/tag/v4.4.0) | `c261f69c…` |
 | `SHA256SUMS.txt` — every checksum | [SHA256SUMS.txt](SHA256SUMS.txt) | — |
 
-Full hashes are in [`SHA256SUMS.txt`](SHA256SUMS.txt). `20212cf99cab906df7a1d038999bf180c568cfddc35022afca1406da09fa3c98` (default) and `84d88dd73136c961c5d34e9b776297f702baf7d131b33b39464369ce30c8d17f` (Tesla preset) are the [v4.4 author's published reference hashes](https://github.com/kleinerluki/stadia-xbox-v4-mod/tree/46359432b08c4915db35cb5079d05335fda33dcd). Both images are bit-exact reproducible from the base image with `patcher/patch_v23.py`.
+Full hashes are in [`SHA256SUMS.txt`](SHA256SUMS.txt). `ab8f626cc4ada54f738aab232cdb1f0be6bd0d1e25e5070b7122557beac41491` (default) and `0878509cfc5ac45f1db8e9b2e0aa2a652a3c4b099b9bace409da9a8ad8666ab4` (Tesla preset) are this guide's **stock-deadzone** builds, reproducible bit-exact from the base image with `patcher/patch_stock_dz.py`. If you build with the upstream patcher's own defaults (`--stick-dz 6.0 --trigger-dz 2.5`, outer 2%) you get the [v4.4 author's published reference hashes](https://github.com/kleinerluki/stadia-xbox-v4-mod/tree/46359432b08c4915db35cb5079d05335fda33dcd): `20212cf9…` and `84d88dd7…`.
 
 > [!NOTE]
 > **Two shells — pick one and stick to it.** Every command in this guide comes in two versions: **PowerShell** (the default Windows 10/11 terminal) and **Command Prompt (cmd.exe)**. The two blocks are alternatives for the same step, not two steps to run one after the other. Open either one, keep it open through step 6 and use only its blocks.
@@ -374,19 +374,19 @@ joy.cpl
 
 v4.4 fixes BLE reconnects on strict hosts (Tesla, Samsung Tizen 8 TVs, Android 12 / Android TV). Tesla is the exception: it needs the GATT Service Changed indication to stay **enabled**, so it uses the Tesla preset instead of the default image.
 
-- **Prebuilt:** [`firmware/v2.3-xbox-v4.4-tesla-mod.bin`](firmware/v2.3-xbox-v4.4-tesla-mod.bin), SHA-256 `84d88dd7…`. Flash it exactly like the default image, passing its path to `check.py` and `flash_firmware` (same pattern as [Custom deadzones](#optional--custom-deadzones)).
-- **Or build it (PowerShell):** `& $py "$repo\patcher\patch_v23.py" "$repo\firmware\v2.3-final.bin" "$build\v2.3-xbox-v4.4-tesla-mod.bin" --keep-service-changed`
-- **Or build it (cmd.exe):** `"%PY%" "%REPO%\patcher\patch_v23.py" "%REPO%\firmware\v2.3-final.bin" "%BUILD%\v2.3-xbox-v4.4-tesla-mod.bin" --keep-service-changed`
+- **Prebuilt:** [`firmware/v2.3-xbox-v4.4-tesla-mod.bin`](firmware/v2.3-xbox-v4.4-tesla-mod.bin) (stock deadzones), SHA-256 `0878509c…`. Flash it exactly like the default image, passing its path to `check.py` and `flash_firmware` (same pattern as [Custom deadzones](#optional--custom-deadzones)).
+- **Or build it (PowerShell):** `& $py "$repo\patcher\patch_stock_dz.py" "$repo\firmware\v2.3-final.bin" "$build\v2.3-xbox-v4.4-tesla-mod.bin" --keep-service-changed`
+- **Or build it (cmd.exe):** `"%PY%" "%REPO%\patcher\patch_stock_dz.py" "%REPO%\firmware\v2.3-final.bin" "%BUILD%\v2.3-xbox-v4.4-tesla-mod.bin" --keep-service-changed`
 
 ## Alternative — upstream Windows GUI flasher
 
 The v4.4 author also ships a bilingual (DE/EN) GUI tool, **`StadiaModFlasher.exe`** (`StadiaModFlasher-Windows-x64.zip`): sliders for the stick and trigger deadzones, checkboxes for the Connect-Only ADV and Suppress GATT Service Changed fixes (uncheck Service Changed for Tesla), and a one-click **Patch & Flash Controller**. Upstream says it needs no Zadig driver install (native HID + WinUSB). It is *not* verified in this walkthrough — the terminal path above (PowerShell or cmd) is the tested one. The zip contains no firmware: point it at your own `v2.3-final.bin` and `restricted_ivt_flashloader.bin` (inside `StadiaFlashTool.zip` under `_internal\stadiatool\data\`).
 
-Download: [this project's release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/StadiaModFlasher-Windows-x64.zip) (mirror, SHA-256 `c261f69c…`) or the [upstream v4.4.0 release](https://github.com/kleinerluki/stadia-xbox-v4-mod/releases/tag/v4.4.0).
+Download: [this project's release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.2.0/StadiaModFlasher-Windows-x64.zip) (mirror, SHA-256 `c261f69c…`) or the [upstream v4.4.0 release](https://github.com/kleinerluki/stadia-xbox-v4-mod/releases/tag/v4.4.0).
 
 ## Optional — custom deadzones
 
-The prebuilt firmware uses the v4.4 defaults (6% stick / 2.5% trigger). To change them, patch the base image yourself — Python only, no compiler (the patcher accepts `--stick-dz` 1.0–25.0 and `--trigger-dz` 0.5–20.0, in percent; plus `--keep-service-changed` for Tesla and `--no-connect-only-adv` to revert that fix):
+The prebuilt images keep the stock deadzones (12.5% stick / 10% trigger). To get the tighter response — or any other values — patch the base image yourself: Python only, no compiler. `patch_v23.py` accepts `--stick-dz` 1.0–25.0 and `--trigger-dz` 0.5–20.0 (percent), plus `--keep-service-changed` (Tesla) and `--no-connect-only-adv`. Note that `patch_v23.py` also always tightens the two outer deadzones to 2% (stock 5%) — `patch_stock_dz.py` is the wrapper used for the prebuilt images and restores all four values to stock, so use it if you only want the reconnect fixes. Example with tighter deadzones (7.5% stick / 3.0% trigger):
 
 **PowerShell**
 ```powershell
@@ -432,7 +432,7 @@ if not errorlevel 1 (
 )
 ```
 
-For a custom file `check.py` verifies the size, rejects the unpatched base image, and prints the file's SHA-256 instead of requiring the fixed default hash. The default settings remain bit-exact reproducible: `python patcher\patch_v23.py firmware\v2.3-final.bin out.bin` yields `20212cf9…`, and adding `--keep-service-changed` yields the Tesla hash `84d88dd7…`.
+For a custom file `check.py` verifies the size, rejects the unpatched base image, and prints the file's SHA-256 instead of requiring the fixed default hash. The prebuilt stock-deadzone images stay bit-exact reproducible: `python patcher\patch_stock_dz.py firmware\v2.3-final.bin out.bin` yields `ab8f626c…`, adding `--keep-service-changed` yields the Tesla hash `0878509c…`, and the upstream patcher's own defaults (`python patcher\patch_v23.py firmware\v2.3-final.bin out.bin`) yield `20212cf9…`.
 
 ## Troubleshooting
 
@@ -457,7 +457,7 @@ For a custom file `check.py` verifies the size, rejects the unpatched base image
 | Tesla: buttons stop working after an auto-reconnect | Flash the Tesla preset (`v2.3-xbox-v4.4-tesla-mod.bin`, or `--keep-service-changed`). It keeps the GATT Service Changed indication enabled, which Tesla needs. |
 | Android TV 12 / Android TV loses buttons after a reconnect | Make sure the default v4.4 image is flashed (Suppress GATT Service Changed ON). v4.3 and older did not have this fix. |
 | Auto-reconnect fails after waking the controller | Use the v4.4 default image (Connect-Only ADV fix ON). Rebuild with `--no-connect-only-adv` only if a host needs the old advertising behaviour. |
-| Stick drift after flashing | Expected with the tighter 6% deadzone on worn sticks. Rebuild with `--stick-dz 7.5` (or higher) — see [Custom deadzones](#optional--custom-deadzones). |
+| Stick drift after flashing | The prebuilt images keep the stock deadzones, so drift should match stock. If you built with tighter values (the patcher's 6% default or `--stick-dz`), raise it again — e.g. `--stick-dz 7.5`, or rebuild with `patch_stock_dz.py` — see [Custom deadzones](#optional--custom-deadzones). |
 
 ## What's in this repository
 
@@ -469,7 +469,8 @@ For a custom file `check.py` verifies the size, rejects the unpatched base image
 | [`firmware/v2.3-xbox-v4.4-tesla-mod.bin`](firmware/v2.3-xbox-v4.4-tesla-mod.bin) | ready-to-flash v4.4 firmware, Tesla preset |
 | [`firmware/v2.3-final.bin`](firmware/v2.3-final.bin) | unmodified v2.3 base image (custom builds) |
 | [`firmware/LICENSE-v2.3.txt`](firmware/LICENSE-v2.3.txt) | non-commercial license of the base firmware |
-| [`patcher/patch_v23.py`](patcher/patch_v23.py) | patcher for custom builds |
+| [`patcher/patch_v23.py`](patcher/patch_v23.py) | upstream patcher for custom builds |
+| [`patcher/patch_stock_dz.py`](patcher/patch_stock_dz.py) | wrapper that builds v4.4 with stock deadzones (used for the prebuilt images) |
 | [`patcher/LICENSE`](patcher/LICENSE) | MIT license of the patcher |
 | [`prepare.ps1`](prepare.ps1) | verifies both firmware images, downloads the flasher, sets up PyUSB |
 | [`prepare.cmd`](prepare.cmd) | tiny cmd.exe wrapper that runs `prepare.ps1` |

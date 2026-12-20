@@ -6,8 +6,8 @@ if (Test-Path -LiteralPath $root) { throw 'Move or rename the existing build fol
 New-Item -ItemType Directory -Path $root | Out-Null
 
 $firmwares = @(
-    @{ Name = 'v2.3-xbox-v4.4-mod.bin';       Hash = '20212cf99cab906df7a1d038999bf180c568cfddc35022afca1406da09fa3c98' },
-    @{ Name = 'v2.3-xbox-v4.4-tesla-mod.bin'; Hash = '84d88dd73136c961c5d34e9b776297f702baf7d131b33b39464369ce30c8d17f' }
+    @{ Name = 'v2.3-xbox-v4.4-mod.bin';       Hash = 'ab8f626cc4ada54f738aab232cdb1f0be6bd0d1e25e5070b7122557beac41491' },
+    @{ Name = 'v2.3-xbox-v4.4-tesla-mod.bin'; Hash = '0878509cfc5ac45f1db8e9b2e0aa2a652a3c4b099b9bace409da9a8ad8666ab4' }
 )
 foreach ($item in $firmwares) {
     $source = Join-Path $repo "firmware\$($item.Name)"
@@ -31,7 +31,7 @@ function Get-VerifiedDownload($name, $sha, $urls) {
     }
 }
 Get-VerifiedDownload 'StadiaFlashTool.zip' 'c08ef7ad12195ccf5c26f0843f7f2093e171d3d3ca1f5f4cd8ce645f1398ec12' @(
-    'https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/StadiaFlashTool.zip',
+    'https://github.com/danzig666/stadia-controller-guide/releases/download/v1.2.0/StadiaFlashTool.zip',
     'https://github.com/wxl0055/stadia-xbox-flasher/releases/download/v1.0.0/StadiaFlashTool.zip'
 )
 

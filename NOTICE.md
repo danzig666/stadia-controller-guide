@@ -11,14 +11,15 @@ Xbox, NXP or the upstream authors.
   License: **non-commercial** - see [`firmware/LICENSE-v2.3.txt`](firmware/LICENSE-v2.3.txt).
   Personal, non-commercial research and study use only; commercial use, resale or commercial
   redistribution requires the copyright holder's written permission.
-- **`v2.3-xbox-v4.4-mod.bin`** - the default v4.4 build produced by applying the v4.4 patcher to that
-  base image (Connect-Only ADV fix ON, Suppress GATT Service Changed ON). The firmware it contains
-  stays under the same non-commercial license. It is reproducible byte-for-byte:
-  `python patcher/patch_v23.py firmware/v2.3-final.bin out.bin` with default settings produces
-  SHA-256 `20212cf99cab906df7a1d038999bf180c568cfddc35022afca1406da09fa3c98`.
-- **`v2.3-xbox-v4.4-tesla-mod.bin`** - the v4.4 Tesla preset (GATT Service Changed kept enabled):
-  `python patcher/patch_v23.py firmware/v2.3-final.bin out.bin --keep-service-changed` produces
-  SHA-256 `84d88dd73136c961c5d34e9b776297f702baf7d131b33b39464369ce30c8d17f`.
+- **`v2.3-xbox-v4.4-mod.bin`** - the default v4.4 build with the stock deadzones restored
+  (Connect-Only ADV fix ON, Suppress GATT Service Changed ON; 12.5% stick / 10.0% trigger / 5.0% outer
+  deadzones). The firmware it contains stays under the same non-commercial license. It is
+  reproducible byte-for-byte with this guide's wrapper:
+  `python patcher/patch_stock_dz.py firmware/v2.3-final.bin out.bin` produces
+  SHA-256 `ab8f626cc4ada54f738aab232cdb1f0be6bd0d1e25e5070b7122557beac41491`.
+- **`v2.3-xbox-v4.4-tesla-mod.bin`** - the v4.4 Tesla preset with stock deadzones (GATT Service
+  Changed kept enabled): `python patcher/patch_stock_dz.py firmware/v2.3-final.bin out.bin --keep-service-changed`
+  produces SHA-256 `0878509cfc5ac45f1db8e9b2e0aa2a652a3c4b099b9bace409da9a8ad8666ab4`.
 
 ## Patcher (`patcher/`)
 
@@ -29,6 +30,9 @@ Xbox, NXP or the upstream authors.
   <https://github.com/kleinerluki/stadia-xbox-v4-mod> (pinned revision
   `46359432b08c4915db35cb5079d05335fda33dcd`, tag `v4.4.0`).
   License: **MIT** - see [`patcher/LICENSE`](patcher/LICENSE).
+- **`patch_stock_dz.py`** - this guide's wrapper around `patch_v23.py` (MIT, written by danzig666):
+  runs the upstream patcher with the stock stick/trigger deadzones and restores the two outer
+  deadzone values that `patch_v23.py` always tightens, producing the prebuilt images in `firmware/`.
 
 ## Windows tools (release assets)
 
