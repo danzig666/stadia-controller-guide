@@ -56,5 +56,6 @@ to press.
 
 ## Helper scripts
 
-`prepare.ps1`, `check.py` and the README text in this repository are provided as-is, without
-warranty. Flashing custom firmware and burning fuses are done at your own risk.
+`prepare.ps1`, `prepare.cmd` (a tiny cmd.exe wrapper for `prepare.ps1`), `check.py` and the README
+text in this repository are provided as-is, without warranty. Flashing custom firmware and burning
+fuses are done at your own risk.

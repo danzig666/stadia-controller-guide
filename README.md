@@ -97,8 +97,12 @@ Everything is in this repository and on the [release page](https://github.com/da
 
 Full hashes are in [`SHA256SUMS.txt`](SHA256SUMS.txt). `20212cf99cab906df7a1d038999bf180c568cfddc35022afca1406da09fa3c98` (default) and `84d88dd73136c961c5d34e9b776297f702baf7d131b33b39464369ce30c8d17f` (Tesla preset) are the [v4.4 author's published reference hashes](https://github.com/kleinerluki/stadia-xbox-v4-mod/tree/46359432b08c4915db35cb5079d05335fda33dcd). Both images are bit-exact reproducible from the base image with `patcher/patch_v23.py`.
 
+> [!NOTE]
+> **Two shells — pick one and stick to it.** Every command in this guide comes in two versions: **PowerShell** (the default Windows 10/11 terminal) and **Command Prompt (cmd.exe)**. The two blocks are alternatives for the same step, not two steps to run one after the other. Open either one, keep it open through step 6 and use only its blocks.
+
 Clone the repository (recommended — it contains the firmware and helper scripts):
 
+**PowerShell**
 ```powershell
 Set-Location $HOME
 git clone https://github.com/danzig666/stadia-controller-guide.git
@@ -106,18 +110,33 @@ Set-Location .\stadia-controller-guide
 python --version
 ```
 
-Review [prepare.ps1](prepare.ps1) first. It verifies the SHA-256 of both committed firmware images (default and Tesla), downloads `StadiaFlashTool.zip` from this project's release (upstream release as fallback) and checks its hash, extracts the flasher, copies `libusb-1.0.dll` where `stadiatool.py` can load it, and installs PyUSB 1.3.1 into a local virtual environment. It never accesses the controller. Checksums identify the expected files; they cannot establish that third-party code is safe.
+**Command Prompt (cmd.exe)** — alternative to the PowerShell block above
+```bat
+cd /d %USERPROFILE%
+git clone https://github.com/danzig666/stadia-controller-guide.git
+cd stadia-controller-guide
+python --version
+```
 
+Review [prepare.ps1](prepare.ps1) first. It verifies the SHA-256 of both committed firmware images (default and Tesla), downloads `StadiaFlashTool.zip` from this project's release (upstream release as fallback) and checks its hash, extracts the flasher, copies `libusb-1.0.dll` where `stadiatool.py` can load it, and installs PyUSB 1.3.1 into a local virtual environment. It never accesses the controller. Checksums identify the expected files; they cannot establish that third-party code is safe. `prepare.cmd` is a tiny wrapper that runs the same script from Command Prompt.
+
+**PowerShell**
 ```powershell
 .\prepare.ps1
 ```
 
+**Command Prompt (cmd.exe)** — alternative
+```bat
+.\prepare.cmd
+```
+
 Wait for **Prepared and verified**. Stop on any error. The outputs are `build\v2.3-xbox-v4.4-mod.bin` and `build\v2.3-xbox-v4.4-tesla-mod.bin`, 1,077,256 bytes each.
 
-### Set up this PowerShell window
+### Set up your terminal window
 
-Run this block now — and again if you open a new window. It assumes the clone location above. The PATH change lasts only for this session. Keep this window open through step 6.
+Run the block for your shell now — and again if you open a new window. It assumes the clone location above. The PATH change lasts only for this session. Keep this window open through step 6.
 
+**PowerShell**
 ```powershell
 $repo = Join-Path $HOME 'stadia-controller-guide'
 $build = Join-Path $repo 'build'
@@ -129,7 +148,19 @@ $env:Path = "$PWD;$env:Path"
 & $py -I -c "import usb.backend.libusb1 as b; print('USB backend ready:', b.get_backend() is not None)"
 ```
 
-Continue only if you see `USB backend ready: True`. The bundled `StadiaFlashTool.exe` GUI is in Chinese and only accepts the unmodified v2.3 image, so this guide drives the bundled `stadiatool.py` from PowerShell instead.
+**Command Prompt (cmd.exe)** — alternative to the PowerShell block above
+```bat
+set "REPO=%USERPROFILE%\stadia-controller-guide"
+set "BUILD=%REPO%\build"
+set "PY=%BUILD%\venv\Scripts\python.exe"
+set "FW=%BUILD%\v2.3-xbox-v4.4-mod.bin"
+set "CHECK=%REPO%\check.py"
+cd /d "%BUILD%\StadiaFlashTool\_internal\stadiatool"
+set "PATH=%CD%;%PATH%"
+"%PY%" -I -c "import usb.backend.libusb1 as b; print('USB backend ready:', b.get_backend() is not None)"
+```
+
+Continue only if you see `USB backend ready: True`. The bundled `StadiaFlashTool.exe` GUI is in Chinese and only accepts the unmodified v2.3 image, so this guide drives the bundled `stadiatool.py` from the terminal instead.
 
 ## 2. Enter SDP mode
 
@@ -159,7 +190,7 @@ Skip this step if the controller already reports `FR Blank RT Family`. Not sure?
 
 The unlock is done by **`StadiaBurn.exe`**, the English build of the [Stadia Fuse Tool](https://github.com/danzig666/stadia-fuse-tool-en) (upstream: [wxl0055/stadia-fuse-tool](https://github.com/wxl0055/stadia-fuse-tool), GPL-3.0; based on [nxp-sdp-overrun](https://codeberg.org/tchebb/nxp-sdp-overrun)). It sends one 2047-byte HID report that overflows the SDP BootROM's request buffer, runs a small payload from the report buffer, burns the `FIELD_RETURN` eFuse (OCOTP, eFuse 0 bit 31) and resets the chip. It reads the **live USB product string**, not the cached Device Manager name.
 
-Run it with the controller in SDP mode (double-click `StadiaBurn.exe`, or `.\StadiaBurn.exe` from PowerShell). The status line shows one of:
+Run it with the controller in SDP mode (double-click `StadiaBurn.exe`, or run `.\StadiaBurn.exe` in the terminal from the folder that contains it). The status line shows one of:
 
 | Status line in StadiaBurn | Meaning | Do |
 | --- | --- | --- |
@@ -172,11 +203,20 @@ Run it with the controller in SDP mode (double-click `StadiaBurn.exe`, or `.\Sta
 
 The windowed exe has no console: `--check` writes its result to `%TEMP%\stadia_burn_cli.txt`. Nothing except `--burn` touches the eFuse.
 
+**PowerShell**
 ```powershell
 .\StadiaBurn.exe --check                          # print status (also written to %TEMP%\stadia_burn_cli.txt)
 .\StadiaBurn.exe --install-driver                 # install the WinUSB driver for 1FC9:0135 (admin)
 .\StadiaBurn.exe --burn --yes                     # burn without the confirmation dialog
 .\StadiaBurn.exe --clean-cache                    # clean the cached device name (admin)
+```
+
+**Command Prompt (cmd.exe)** — alternative (run these from the folder that contains `StadiaBurn.exe`)
+```bat
+.\StadiaBurn.exe --check
+.\StadiaBurn.exe --install-driver
+.\StadiaBurn.exe --burn --yes
+.\StadiaBurn.exe --clean-cache
 ```
 
 ### 3b. Burn the fuse
@@ -205,8 +245,14 @@ Open [Zadig](https://zadig.akeo.ie/) as administrator. Choose **Options → List
 
 Run the [read-only check](check.py). It reads the live USB product string because Device Manager may cache an older name.
 
+**PowerShell**
 ```powershell
 & $py -I $check sdp
+```
+
+**Command Prompt (cmd.exe)** — alternative
+```bat
+"%PY%" -I "%CHECK%" sdp
 ```
 
 - **`1FC9:0135 FR Blank RT Family` and `Check passed.`** — continue.
@@ -219,6 +265,7 @@ Run the [read-only check](check.py). It reads the live USB product string becaus
 
 This step loads code into RAM. It does not write the application firmware. Run it only after the FR check succeeds.
 
+**PowerShell**
 ```powershell
 & $py -I $check sdp
 if ($LASTEXITCODE -eq 0) {
@@ -227,12 +274,27 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
+**Command Prompt (cmd.exe)** — alternative
+```bat
+"%PY%" -I "%CHECK%" sdp
+if not errorlevel 1 (
+    set "STADIA_HID_STRIP_ID=0"
+    "%PY%" stadiatool.py flashloader
+)
+```
+
 Expect output like `Found: 1fc9:0135 (NXP SemiConductors Inc FR Blank RT Family )`, `flashloader image is 100672 bytes` and `SDP load result: 0x88888888`. The important confirmation is the **new USB ID**.
 
 Repeat the [Zadig procedure](#4-check-the-first-driver-and-fr-status) for **`15A2:0073`** this time. It can appear as `USB COMPOSITE DEVICE` with the HidUsb driver. Windows tracks the two IDs separately. Close Zadig and verify:
 
+**PowerShell**
 ```powershell
 & $py -I $check loader
+```
+
+**Command Prompt (cmd.exe)** — alternative
+```bat
+"%PY%" -I "%CHECK%" loader
 ```
 
 Look for `15A2:0073` and `Check passed.` Keep the same controller connected. If you unplug it before the write, the flashloader is gone (RAM only): return to step 2 and run the block above again.
@@ -240,14 +302,24 @@ Look for `15A2:0073` and `Check passed.` Keep the same controller connected. If 
 ## 6. Write v4.4
 
 > [!WARNING]
-> This block erases and rewrites the application partition. Run it once, only after steps 1–5 succeed. Do not unplug the controller, close PowerShell, suspend Windows or interrupt the command.
+> This block erases and rewrites the application partition. Run it once, only after steps 1–5 succeed. Do not unplug the controller, close the terminal, suspend Windows or interrupt the command.
 
+**PowerShell**
 ```powershell
 & $py -I $check loader
 if ($LASTEXITCODE -eq 0) {
     $env:STADIA_HID_STRIP_ID = '1'
     & $py .\stadiatool.py flash_firmware $fw
 }
+```
+
+**Command Prompt (cmd.exe)** — alternative
+```bat
+"%PY%" -I "%CHECK%" loader
+if not errorlevel 1 (
+    set "STADIA_HID_STRIP_ID=1"
+    "%PY%" stadiatool.py flash_firmware "%FW%"
+)
 ```
 
 The report ID setting changes between stages because the Windows USB backend handles their packets differently. A verified write looked like this:
@@ -269,11 +341,18 @@ Wait for **Resetting device** and **Done!** followed by a USB reconnect. If the 
 
 ## 7. Test the controller
 
-**Wired.** Keep USB connected. Run the following in PowerShell. Look for `Xbox 360 Controller for Windows` with status `OK`. Select the controller in Game Controllers, open **Properties → Test**, and move both sticks, press the buttons and squeeze the triggers. Check for movement with the sticks released.
+**Wired.** Keep USB connected. Run the block for your shell. Look for `Xbox 360 Controller for Windows` (the PowerShell block also shows `Status: OK`; the cmd block prints the `Device Description:` line). Select the controller in Game Controllers, open **Properties → Test**, and move both sticks, press the buttons and squeeze the triggers. Check for movement with the sticks released.
 
+**PowerShell**
 ```powershell
 Get-PnpDevice -PresentOnly | Where-Object InstanceId -Match 'VID_045E&PID_02B2' |
     Select-Object Status, FriendlyName
+joy.cpl
+```
+
+**Command Prompt (cmd.exe)** — alternative
+```bat
+pnputil /enum-devices /connected | findstr /i "Xbox"
 joy.cpl
 ```
 
@@ -296,11 +375,12 @@ joy.cpl
 v4.4 fixes BLE reconnects on strict hosts (Tesla, Samsung Tizen 8 TVs, Android 12 / Android TV). Tesla is the exception: it needs the GATT Service Changed indication to stay **enabled**, so it uses the Tesla preset instead of the default image.
 
 - **Prebuilt:** [`firmware/v2.3-xbox-v4.4-tesla-mod.bin`](firmware/v2.3-xbox-v4.4-tesla-mod.bin), SHA-256 `84d88dd7…`. Flash it exactly like the default image, passing its path to `check.py` and `flash_firmware` (same pattern as [Custom deadzones](#optional--custom-deadzones)).
-- **Or build it:** `& $py "$repo\patcher\patch_v23.py" "$repo\firmware\v2.3-final.bin" "$build\v2.3-xbox-v4.4-tesla-mod.bin" --keep-service-changed`
+- **Or build it (PowerShell):** `& $py "$repo\patcher\patch_v23.py" "$repo\firmware\v2.3-final.bin" "$build\v2.3-xbox-v4.4-tesla-mod.bin" --keep-service-changed`
+- **Or build it (cmd.exe):** `"%PY%" "%REPO%\patcher\patch_v23.py" "%REPO%\firmware\v2.3-final.bin" "%BUILD%\v2.3-xbox-v4.4-tesla-mod.bin" --keep-service-changed`
 
 ## Alternative — upstream Windows GUI flasher
 
-The v4.4 author also ships a bilingual (DE/EN) GUI tool, **`StadiaModFlasher.exe`** (`StadiaModFlasher-Windows-x64.zip`): sliders for the stick and trigger deadzones, checkboxes for the Connect-Only ADV and Suppress GATT Service Changed fixes (uncheck Service Changed for Tesla), and a one-click **Patch & Flash Controller**. Upstream says it needs no Zadig driver install (native HID + WinUSB). It is *not* verified in this walkthrough — the PowerShell path above is the tested one. The zip contains no firmware: point it at your own `v2.3-final.bin` and `restricted_ivt_flashloader.bin` (inside `StadiaFlashTool.zip` under `_internal\stadiatool\data\`).
+The v4.4 author also ships a bilingual (DE/EN) GUI tool, **`StadiaModFlasher.exe`** (`StadiaModFlasher-Windows-x64.zip`): sliders for the stick and trigger deadzones, checkboxes for the Connect-Only ADV and Suppress GATT Service Changed fixes (uncheck Service Changed for Tesla), and a one-click **Patch & Flash Controller**. Upstream says it needs no Zadig driver install (native HID + WinUSB). It is *not* verified in this walkthrough — the terminal path above (PowerShell or cmd) is the tested one. The zip contains no firmware: point it at your own `v2.3-final.bin` and `restricted_ivt_flashloader.bin` (inside `StadiaFlashTool.zip` under `_internal\stadiatool\data\`).
 
 Download: [this project's release asset](https://github.com/danzig666/stadia-controller-guide/releases/download/v1.1.0/StadiaModFlasher-Windows-x64.zip) (mirror, SHA-256 `c261f69c…`) or the [upstream v4.4.0 release](https://github.com/kleinerluki/stadia-xbox-v4-mod/releases/tag/v4.4.0).
 
@@ -308,12 +388,19 @@ Download: [this project's release asset](https://github.com/danzig666/stadia-con
 
 The prebuilt firmware uses the v4.4 defaults (6% stick / 2.5% trigger). To change them, patch the base image yourself — Python only, no compiler (the patcher accepts `--stick-dz` 1.0–25.0 and `--trigger-dz` 0.5–20.0, in percent; plus `--keep-service-changed` for Tesla and `--no-connect-only-adv` to revert that fix):
 
+**PowerShell**
 ```powershell
 & $py "$repo\patcher\patch_v23.py" "$repo\firmware\v2.3-final.bin" "$build\v2.3-xbox-v4.4-mod-7.5.bin" --stick-dz 7.5 --trigger-dz 3.0
 ```
 
-Then point the checks and the write at your file instead of `$fw`:
+**Command Prompt (cmd.exe)** — alternative
+```bat
+"%PY%" "%REPO%\patcher\patch_v23.py" "%REPO%\firmware\v2.3-final.bin" "%BUILD%\v2.3-xbox-v4.4-mod-7.5.bin" --stick-dz 7.5 --trigger-dz 3.0
+```
 
+Then point the checks and the write at your file instead of `$fw` (PowerShell) / `%FW%` (cmd):
+
+**PowerShell**
 ```powershell
 $custom = "$build\v2.3-xbox-v4.4-mod-7.5.bin"
 & $py -I $check sdp $custom
@@ -329,6 +416,22 @@ if ($LASTEXITCODE -eq 0) {
 }
 ```
 
+**Command Prompt (cmd.exe)** — alternative
+```bat
+set "CUSTOM=%BUILD%\v2.3-xbox-v4.4-mod-7.5.bin"
+"%PY%" -I "%CHECK%" sdp "%CUSTOM%"
+if not errorlevel 1 (
+    set "STADIA_HID_STRIP_ID=0"
+    "%PY%" stadiatool.py flashloader
+)
+rem after the flashloader and its WinUSB driver are ready:
+"%PY%" -I "%CHECK%" loader "%CUSTOM%"
+if not errorlevel 1 (
+    set "STADIA_HID_STRIP_ID=1"
+    "%PY%" stadiatool.py flash_firmware "%CUSTOM%"
+)
+```
+
 For a custom file `check.py` verifies the size, rejects the unpatched base image, and prints the file's SHA-256 instead of requiring the fixed default hash. The default settings remain bit-exact reproducible: `python patcher\patch_v23.py firmware\v2.3-final.bin out.bin` yields `20212cf9…`, and adding `--keep-service-changed` yields the Tesla hash `84d88dd7…`.
 
 ## Troubleshooting
@@ -337,13 +440,15 @@ For a custom file `check.py` verifies the size, rejects the unpatched base image
 | --- | --- |
 | PowerShell can't run scripts | Review the script and check `Get-ExecutionPolicy -List`. On a managed PC follow your administrator's policy. |
 | Download error, wrong hash or existing build folder | Stop. Check the release and your network. Preserve previous files by renaming `build` before retrying. Never skip a failed hash check. |
-| `v2.3-xbox-v4.4-mod.bin not found in build\ or firmware\` | Run `.\prepare.ps1` from the repository folder. `check.py` looks in `build\` first, then `firmware\`. |
+| `v2.3-xbox-v4.4-mod.bin not found in build\ or firmware\` | Run `.\prepare.ps1` (PowerShell) or `.\prepare.cmd` (cmd) from the repository folder. `check.py` looks in `build\` first, then `firmware\`. |
 | StadiaBurn shows **Normal mode** | Not in SDP mode: redo step 2 (Options while plugging in, then Options + Assistant + A + Y). |
 | StadiaBurn shows **SDP mode, but the driver is HIDClass** | Click **Install USB driver**, accept UAC, unplug/replug the controller (re-enter SDP if needed). |
 | StadiaBurn shows **already fused** | Skip step 3 and continue with step 4. |
 | Power loss or unplug during the burn | The burn is the riskiest moment. Reconnect in SDP mode and check the product string: `FR Blank RT Family` means the fuse is set, `SP Blank RT Family` means it is not. |
 | Device Manager still shows `SP Blank` after the burn | Windows cached the name. Use **Clean name cache** in StadiaBurn (admin) or trust the live product string. |
-| `NoBackendError` | Repeat the [session setup](#set-up-this-powershell-window). Verify `Test-Path .\libusb-1.0.dll` returns True and Python is 64-bit. |
+| `NoBackendError` | Repeat the [session setup](#set-up-your-terminal-window). Make sure `libusb-1.0.dll` is in the current folder (`dir libusb-1.0.dll` in cmd, `Test-Path .\libusb-1.0.dll` in PowerShell) and Python is 64-bit. |
+| `.\prepare.cmd` fails in cmd | Check that you are in the cloned repository folder (`cd /d %USERPROFILE%\stadia-controller-guide`) and cloned the latest `main`. Or run `powershell -ExecutionPolicy Bypass -File prepare.ps1` directly. |
+| PowerShell / cmd cannot find `python` | Install 64-bit Python 3.11 with "Add python.exe to PATH" ticked, then open a new terminal window. |
 | No matching device or access denied | Close other controller tools. Check the cable, current USB ID and WinUSB binding. Use a direct USB port when starting over before the write. |
 | Still at `18D1:946B` | Release Options, then press all four buttons together. |
 | Disconnected after loading RAM only | Restart at step 2. Skip any WinUSB installation already complete for that ID. |
@@ -367,6 +472,7 @@ For a custom file `check.py` verifies the size, rejects the unpatched base image
 | [`patcher/patch_v23.py`](patcher/patch_v23.py) | patcher for custom builds |
 | [`patcher/LICENSE`](patcher/LICENSE) | MIT license of the patcher |
 | [`prepare.ps1`](prepare.ps1) | verifies both firmware images, downloads the flasher, sets up PyUSB |
+| [`prepare.cmd`](prepare.cmd) | tiny cmd.exe wrapper that runs `prepare.ps1` |
 | [`check.py`](check.py) | read-only USB checks (`status`, `sdp`, `loader`) |
 | [`SHA256SUMS.txt`](SHA256SUMS.txt) | all SHA-256 checksums |
 | [`NOTICE.md`](NOTICE.md) | credits and third-party licenses |
