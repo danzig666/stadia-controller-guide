@@ -11,6 +11,8 @@ Turn a **factory (locked) Google Stadia Controller** into a **wired XInput + Blu
 
 **Already unlocked?** If your controller reports `FR Blank RT Family` in SDP mode, skip step 3. **Trying to reconnect a stock Stadia controller?** Start with the [original reset, pairing and recovery guide](RESET-AND-PAIRING.md) — nothing needs flashing for that.
 
+**In a hurry?** Double-click **[`stadia-mod.bat`](stadia-mod.bat)** — an interactive wizard that runs all seven steps below in one terminal window: it prompts for each physical step (SDP mode, the `REOPEN` burn confirmation, the Zadig driver, ...) and checks the controller state in between with `StadiaBurn.exe` and `check.py`. The manual steps below do exactly the same thing by hand.
+
 ## What you get
 
 | Feature | Google Bluetooth firmware | Xbox v2.3 | Xbox v4.5 mod (this guide) |
@@ -469,6 +471,7 @@ For a custom file `check.py` verifies the size, rejects the unpatched base image
 | --- | --- |
 | [`README.md`](README.md) | this guide |
 | [`RESET-AND-PAIRING.md`](RESET-AND-PAIRING.md) | original reset, pairing, recovery and input-test guide |
+| [`stadia-mod.bat`](stadia-mod.bat) | interactive wizard: runs the whole walkthrough with prompts and controller state checks |
 | [`firmware/v2.3-xbox-v4.5-mod.bin`](firmware/v2.3-xbox-v4.5-mod.bin) | ready-to-flash v4.5 firmware, default build |
 | [`firmware/v2.3-xbox-v4.5-tesla-mod.bin`](firmware/v2.3-xbox-v4.5-tesla-mod.bin) | ready-to-flash v4.5 firmware, Tesla preset |
 | [`firmware/v2.3-final.bin`](firmware/v2.3-final.bin) | unmodified v2.3 base image (custom builds) |

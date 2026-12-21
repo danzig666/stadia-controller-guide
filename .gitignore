@@ -1,4 +1,5 @@
 build/
+tools/
 *.log
 __pycache__/
 
